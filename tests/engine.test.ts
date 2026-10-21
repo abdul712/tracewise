@@ -1,0 +1,24 @@
+import { describe, expect, it, vi } from 'vitest'
+
+vi.mock('electron', () => ({ app: { getPath: () => '/tmp' }, protocol: {}, safeStorage: {} }))
+vi.mock('playwright-core', () => ({ chromium: {} }))
+vi.mock('../src/main/recorder/capture.js?raw', () => ({ default: '' }))
+
+const { flagFor, hostAllowed } = await import('../src/main/recorder/core')
+
+describe('hostAllowed', () => {
+  it('allows everything with an empty allowlist', () => {
+    expect(hostAllowed('https://a.com', [])).toBe(true)
+  })
+  it('matches hosts and subdomains', () => {
+    expect(hostAllowed('https://app.example.com/x', ['example.com'])).toBe(true)
+    expect(hostAllowed('https://example.com', ['*.example.com'])).toBe(true)
+    expect(hostAllowed('https://evil-example.com', ['example.com'])).toBe(false)
+  })
+})
+
+describe('flagFor', () => {
+  it('summarises network failures', () => {
+    expect(flagFor({ kind: 'network', text: '', data: { status: 500, method: 'POST', url: 'https://x.test/api/orders?id=1' } })).toBe('HTTP 500 on POST /api/orders')
+  })
+})

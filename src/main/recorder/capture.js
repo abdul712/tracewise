@@ -1,0 +1,476 @@
+// Injected into every page of the recorded browser (Playwright addInitScript).
+// Plain JavaScript on purpose: it is shipped to the page verbatim.
+// Emits user actions with semantic locators through the exposed binding window.__twEmit.
+;(() => {
+  if (window.__twInstalled) return
+  window.__twInstalled = true
+
+  const config = window.__twConfig || {}
+  const TEST_ID_ATTRS = config.testIdAttributes || ['data-testid', 'data-test', 'data-test-id', 'data-cy', 'data-qa']
+  const state = { assertMode: false, paused: false }
+  const lastValues = new WeakMap()
+
+  const emit = (payload) => {
+    if (state.paused || typeof window.__twEmit !== 'function') return
+    try {
+      // A JSON string works with both Playwright bindings and raw CDP Runtime.addBinding.
+      window.__twEmit(JSON.stringify(payload))
+    } catch (_) {
+      /* the binding can disappear while the page unloads */
+    }
+  }
+
+  // ---------- accessibility helpers ----------
+  const norm = (s) => (s || '').replace(/\s+/g, ' ').trim()
+  const cssEscape = (s) => (window.CSS && CSS.escape ? CSS.escape(s) : s.replace(/[^a-zA-Z0-9_-]/g, '\\$&'))
+
+  const TEXT_INPUTS = new Set(['text', 'email', 'tel', 'url', 'search', 'number', 'password', 'date', 'datetime-local', 'month', 'time', 'week', ''])
+
+  function inputType(el) {
+    return (el.getAttribute('type') || 'text').toLowerCase()
+  }
+
+  function isTextEntry(el) {
+    if (el.isContentEditable) return true
+    if (el.tagName === 'TEXTAREA') return true
+    return el.tagName === 'INPUT' && TEXT_INPUTS.has(inputType(el))
+  }
+
+  function implicitRole(el) {
+    const explicit = el.getAttribute('role')
+    if (explicit) return explicit.split(' ')[0]
+    const tag = el.tagName
+    switch (tag) {
+      case 'A':
+      case 'AREA':
+        return el.hasAttribute('href') ? 'link' : null
+      case 'BUTTON':
+        return 'button'
+      case 'SUMMARY':
+        return null
+      case 'SELECT':
+        return el.multiple || el.size > 1 ? 'listbox' : 'combobox'
+      case 'TEXTAREA':
+        return 'textbox'
+      case 'OPTION':
+        return 'option'
+      case 'IMG':
+        return el.getAttribute('alt') === '' ? 'presentation' : 'img'
+      case 'H1':
+      case 'H2':
+      case 'H3':
+      case 'H4':
+      case 'H5':
+      case 'H6':
+        return 'heading'
+      case 'LI':
+        return 'listitem'
+      case 'NAV':
+        return 'navigation'
+      case 'DIALOG':
+        return 'dialog'
+      case 'INPUT': {
+        const t = inputType(el)
+        if (['button', 'submit', 'reset', 'image'].includes(t)) return 'button'
+        if (t === 'checkbox') return 'checkbox'
+        if (t === 'radio') return 'radio'
+        if (t === 'range') return 'slider'
+        if (t === 'number') return 'spinbutton'
+        if (t === 'search') return el.hasAttribute('list') ? 'combobox' : 'searchbox'
+        if (['text', 'email', 'tel', 'url', ''].includes(t)) return el.hasAttribute('list') ? 'combobox' : 'textbox'
+        return null
+      }
+      default:
+        return null
+    }
+  }
+
+  function labelText(el) {
+    const parts = []
+    if (el.labels && el.labels.length) for (const l of el.labels) parts.push(norm(l.innerText || l.textContent))
+    return norm(parts.join(' '))
+  }
+
+  function accessibleName(el) {
+    const by = el.getAttribute('aria-labelledby')
+    if (by) {
+      const text = by
+        .split(/\s+/)
+        .map((id) => document.getElementById(id))
+        .filter(Boolean)
+        .map((n) => norm(n.innerText || n.textContent))
+        .join(' ')
+      if (norm(text)) return norm(text)
+    }
+    const aria = el.getAttribute('aria-label')
+    if (norm(aria)) return norm(aria)
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') {
+      const t = inputType(el)
+      if (el.tagName === 'INPUT' && ['button', 'submit', 'reset'].includes(t)) return norm(el.value) || (t === 'submit' ? 'Submit' : t === 'reset' ? 'Reset' : '')
+      if (el.tagName === 'INPUT' && t === 'image') return norm(el.getAttribute('alt'))
+      const label = labelText(el)
+      if (label) return label
+      return norm(el.getAttribute('title')) || norm(el.getAttribute('placeholder'))
+    }
+    if (el.tagName === 'IMG') return norm(el.getAttribute('alt')) || norm(el.getAttribute('title'))
+    const text = norm(el.innerText || el.textContent)
+    if (text) return text.length > 80 ? '' : text
+    return norm(el.getAttribute('title'))
+  }
+
+  function visible(el) {
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height) return false
+    const cs = getComputedStyle(el)
+    return cs.visibility !== 'hidden' && cs.display !== 'none' && Number(cs.opacity) > 0
+  }
+
+  // Elements a role locator might also match, scanned to check uniqueness.
+  function countRoleName(role, name) {
+    let n = 0
+    const all = document.querySelectorAll('a,button,input,select,textarea,img,h1,h2,h3,h4,h5,h6,li,option,nav,dialog,[role]')
+    for (const el of all) {
+      if (implicitRole(el) !== role) continue
+      if (name !== undefined && accessibleName(el) !== name) continue
+      if (!visible(el)) continue
+      n++
+      if (n > 1) return n
+    }
+    return n
+  }
+
+  function countText(text) {
+    let n = 0
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT)
+    while (walker.nextNode()) {
+      const el = walker.currentNode
+      if (el.children.length === 0 && norm(el.textContent) === text && visible(el)) {
+        n++
+        if (n > 1) return n
+      }
+    }
+    return n
+  }
+
+  function countLabel(label) {
+    let n = 0
+    for (const el of document.querySelectorAll('input,select,textarea')) {
+      if (labelText(el) === label || norm(el.getAttribute('aria-label')) === label) n++
+    }
+    return n
+  }
+
+  function uniqueCss(el) {
+    for (const a of TEST_ID_ATTRS) {
+      const v = el.getAttribute(a)
+      if (v) {
+        const sel = `[${a}="${v.replace(/"/g, '\\"')}"]`
+        if (document.querySelectorAll(sel).length === 1) return sel
+      }
+    }
+    if (el.id && !/\d{3,}|^[a-f0-9-]{16,}$|^:r/i.test(el.id)) {
+      const sel = `#${cssEscape(el.id)}`
+      if (document.querySelectorAll(sel).length === 1) return sel
+    }
+    const name = el.getAttribute('name')
+    if (name) {
+      const sel = `${el.tagName.toLowerCase()}[name="${name.replace(/"/g, '\\"')}"]`
+      if (document.querySelectorAll(sel).length === 1) return sel
+    }
+    const parts = []
+    let node = el
+    while (node && node.nodeType === 1 && node !== document.body && parts.length < 6) {
+      let part = node.tagName.toLowerCase()
+      const stable = [...node.classList].filter((c) => !/\d|__|^(css|sc|jsx|tw)-|^_/.test(c)).slice(0, 2)
+      if (stable.length) part += '.' + stable.map(cssEscape).join('.')
+      const parent = node.parentElement
+      if (parent) {
+        const same = [...parent.children].filter((c) => c.tagName === node.tagName)
+        if (same.length > 1) part += `:nth-of-type(${same.indexOf(node) + 1})`
+      }
+      parts.unshift(part)
+      const sel = parts.join(' > ')
+      try {
+        if (document.querySelectorAll(sel).length === 1) return sel
+      } catch (_) {
+        break
+      }
+      node = parent
+    }
+    return parts.join(' > ')
+  }
+
+  /** Locators for an element, each included only when it matches exactly one element. */
+  function locatorsFor(el) {
+    const out = []
+    for (const attr of TEST_ID_ATTRS) {
+      const testId = el.getAttribute(attr)
+      if (testId && document.querySelectorAll(`[${attr}="${testId.replace(/"/g, '\\"')}"]`).length === 1) {
+        out.push(attr === 'data-testid' ? { kind: 'testid', value: testId } : { kind: 'testid', value: testId, attribute: attr })
+        break
+      }
+    }
+
+    const role = implicitRole(el)
+    const name = accessibleName(el)
+    if (role && name && countRoleName(role, name) === 1) out.push({ kind: 'role', role, name })
+    else if (role && !name && countRoleName(role) === 1) out.push({ kind: 'role', role })
+
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)) {
+      const label = labelText(el) || norm(el.getAttribute('aria-label'))
+      if (label && countLabel(label) === 1) out.push({ kind: 'label', value: label })
+      const ph = el.getAttribute('placeholder')
+      if (ph && document.querySelectorAll(`[placeholder="${ph.replace(/"/g, '\\"')}"]`).length === 1) out.push({ kind: 'placeholder', value: ph })
+    }
+    if (el.tagName === 'IMG' && el.getAttribute('alt')) out.push({ kind: 'alt', value: el.getAttribute('alt') })
+    const title = el.getAttribute('title')
+    if (title && document.querySelectorAll(`[title="${title.replace(/"/g, '\\"')}"]`).length === 1) out.push({ kind: 'title', value: title })
+
+    if (!role || !name) {
+      const text = norm(el.innerText || el.textContent)
+      if (text && text.length <= 60 && countText(text) === 1) out.push({ kind: 'text', value: text })
+    }
+    out.push({ kind: 'css', value: uniqueCss(el) })
+    return out
+  }
+
+  const INTERACTIVE = 'a,button,input,select,textarea,label,summary,option,[role=button],[role=link],[role=menuitem],[role=tab],[role=checkbox],[role=radio],[role=switch],[role=option],[role=combobox],[onclick],[tabindex]:not([tabindex="-1"])'
+
+  function targetOf(event) {
+    const path = event.composedPath ? event.composedPath() : [event.target]
+    const first = path.find((n) => n && n.nodeType === 1) || event.target
+    const hit = first.closest ? first.closest(INTERACTIVE) : null
+    // A <label> click is recorded against the control it labels.
+    if (hit && hit.tagName === 'LABEL' && hit.control) return hit.control
+    return hit || first
+  }
+
+  function describe(el) {
+    return {
+      tag: el.tagName.toLowerCase(),
+      role: implicitRole(el) || undefined,
+      name: accessibleName(el) || undefined,
+      inputType: el.tagName === 'INPUT' ? inputType(el) : undefined,
+    }
+  }
+
+  function base(el) {
+    const r = el.getBoundingClientRect()
+    return {
+      locators: locatorsFor(el),
+      element: describe(el),
+      bbox: { x: r.x, y: r.y, width: r.width, height: r.height },
+      viewport: { width: window.innerWidth, height: window.innerHeight },
+      url: location.href,
+      title: document.title,
+      ts: Date.now(),
+    }
+  }
+
+  const isSecret = (el) => el.tagName === 'INPUT' && (inputType(el) === 'password' || /otp|one-time|cvc|cvv|pin/i.test(el.autocomplete || el.name || ''))
+
+  function flushFill(el) {
+    if (!el || !isTextEntry(el)) return
+    const value = el.isContentEditable ? el.innerText : el.value
+    if (lastValues.get(el) === value) return
+    lastValues.set(el, value)
+    emit({ type: 'fill', value, secret: isSecret(el), ...base(el) })
+  }
+
+  // ---------- assert mode overlay ----------
+  let overlay = null
+  function showOverlay(el) {
+    if (!overlay) {
+      overlay = document.createElement('div')
+      overlay.setAttribute('data-tracewise-overlay', '')
+      Object.assign(overlay.style, {
+        position: 'fixed',
+        zIndex: '2147483647',
+        pointerEvents: 'none',
+        border: '2px solid #6d5efc',
+        background: 'rgba(109,94,252,0.12)',
+        borderRadius: '4px',
+        transition: 'all 80ms ease-out',
+      })
+      document.documentElement.appendChild(overlay)
+    }
+    const r = el.getBoundingClientRect()
+    Object.assign(overlay.style, { display: 'block', left: r.x + 'px', top: r.y + 'px', width: r.width + 'px', height: r.height + 'px' })
+  }
+  function hideOverlay() {
+    if (overlay) overlay.style.display = 'none'
+  }
+
+  function assertTarget(event) {
+    const path = event.composedPath ? event.composedPath() : [event.target]
+    return path.find((n) => n && n.nodeType === 1 && n !== overlay) || event.target
+  }
+
+  // ---------- listeners ----------
+  document.addEventListener(
+    'mousemove',
+    (e) => {
+      if (state.assertMode) showOverlay(assertTarget(e))
+    },
+    true,
+  )
+
+  const swallow = (e) => {
+    if (!state.assertMode) return false
+    e.preventDefault()
+    e.stopPropagation()
+    e.stopImmediatePropagation()
+    return true
+  }
+  document.addEventListener('mousedown', swallow, true)
+  document.addEventListener('mouseup', swallow, true)
+  document.addEventListener('pointerdown', swallow, true)
+  document.addEventListener('pointerup', swallow, true)
+
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!e.isTrusted) return
+      if (state.assertMode) {
+        swallow(e)
+        const el = assertTarget(e)
+        const text = norm(el.innerText || el.value || '')
+        const isField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)
+        const kind = isField ? 'value' : text && text.length <= 120 ? 'text' : 'visible'
+        emit({ type: 'assert', kind, expected: isField ? el.value : kind === 'text' ? text : undefined, ...base(el) })
+        state.assertMode = false
+        hideOverlay()
+        return
+      }
+      const el = targetOf(e)
+      if (!el || el === document.documentElement || el === document.body) return
+      if (isTextEntry(el) || el.tagName === 'SELECT' || el.tagName === 'OPTION') return
+      if (el.tagName === 'INPUT' && ['checkbox', 'radio', 'file'].includes(inputType(el))) return
+      const active = document.activeElement
+      if (active && active !== el) flushFill(active)
+      emit({ type: e.detail === 2 ? 'dblclick' : 'click', ...base(el) })
+    },
+    true,
+  )
+
+  document.addEventListener(
+    'change',
+    (e) => {
+      if (!e.isTrusted) return
+      const el = e.target
+      if (!el || el.nodeType !== 1) return
+      if (el.tagName === 'SELECT') {
+        const opt = el.selectedOptions && el.selectedOptions[0]
+        emit({ type: 'select', value: opt ? opt.value || norm(opt.textContent) : el.value, ...base(el) })
+      } else if (el.tagName === 'INPUT' && ['checkbox', 'radio'].includes(inputType(el))) {
+        emit({ type: el.checked || inputType(el) === 'radio' ? 'check' : 'uncheck', ...base(el) })
+      } else if (el.tagName === 'INPUT' && inputType(el) === 'file') {
+        emit({ type: 'upload', value: [...(el.files || [])].map((f) => f.name).join(', '), ...base(el) })
+      } else {
+        flushFill(el)
+      }
+    },
+    true,
+  )
+
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (!e.isTrusted) return
+      if (state.assertMode && e.key === 'Escape') {
+        state.assertMode = false
+        hideOverlay()
+        emit({ type: 'assert-cancel' })
+        return
+      }
+      if (['Enter', 'Escape', 'Tab'].includes(e.key) === false) return
+      const el = e.target
+      if (!el || el.nodeType !== 1) return
+      if (e.key === 'Tab') {
+        flushFill(el)
+        return
+      }
+      if (e.key === 'Enter' && el.tagName === 'TEXTAREA') return
+      flushFill(el)
+      emit({ type: 'press', key: e.key, ...base(el) })
+    },
+    true,
+  )
+
+  document.addEventListener('blur', (e) => flushFill(e.target), true)
+
+  // ---------- error toast detection ----------
+  // Elements that are error messages by construction: any text counts.
+  const ERROR_SEL =
+    '[data-test*=error],[data-testid*=error],.error-message-container,[class*=error-message],.Toastify__toast--error,.alert-danger,.alert-error,.notification.is-danger,.ant-message-error,.MuiAlert-standardError,.MuiAlert-filledError,[data-sonner-toast][data-type=error],.chakra-alert[data-status=error],.invalid-feedback'
+  // Generic live regions and toasts: only text that reads like an error counts.
+  const GENERIC_SEL = '[role=alert],[aria-live=assertive],.toast'
+  const TOAST_SEL = `${ERROR_SEL},${GENERIC_SEL}`
+  const ERROR_WORDS = /error|failed|failure|invalid|incorrect|wrong|unable|denied|not found|exception|problem|unexpected|try again|could not|couldn't|locked|forbidden|expired|required|not allowed|sorry/i
+  const seen = new Map()
+
+  function checkToast(node) {
+    if (!node || node.nodeType !== 1 || node.hasAttribute('data-tracewise-overlay')) return
+    const candidates = node.matches(TOAST_SEL) ? [node] : [...node.querySelectorAll(TOAST_SEL)]
+    for (const el of candidates) {
+      const text = norm(el.innerText || el.textContent)
+      if (!text || text.length > 300) continue
+      if (!el.matches(ERROR_SEL) && !ERROR_WORDS.test(text)) continue
+      const now = Date.now()
+      if (seen.has(text) && now - seen.get(text) < 5000) continue
+      seen.set(text, now)
+      setTimeout(() => {
+        if (visible(el)) emit({ type: 'toast', text, url: location.href, ts: Date.now() })
+      }, 150)
+    }
+  }
+
+  const startObserver = () => {
+    new MutationObserver((records) => {
+      for (const r of records) {
+        if (r.type === 'childList') r.addedNodes.forEach(checkToast)
+        else if (r.type === 'characterData' && r.target.parentElement) checkToast(r.target.parentElement.closest(TOAST_SEL))
+      }
+    }).observe(document.documentElement, { childList: true, subtree: true, characterData: true })
+  }
+  if (document.documentElement) startObserver()
+  else document.addEventListener('DOMContentLoaded', startObserver)
+
+  // ---------- helpers for replay healing ----------
+  window.__twLocatorsFor = (el) => locatorsFor(el)
+  /** Interactive elements on the page with their locators, for AI healing. */
+  window.__twCandidates = () => {
+    const out = []
+    for (const el of document.querySelectorAll(INTERACTIVE + ',h1,h2,h3,[data-test],[data-testid]')) {
+      if (!visible(el) || out.length >= 80) continue
+      const d = describe(el)
+      out.push({ tag: d.tag, role: d.role, name: (d.name || norm(el.innerText || el.value || '')).slice(0, 80), locators: locatorsFor(el) })
+    }
+    return out
+  }
+
+  // ---------- masking for drivers without native screenshot masks ----------
+  let maskStyle = null
+  window.__twMask = (selectors, on) => {
+    if (!on) {
+      if (maskStyle) maskStyle.remove()
+      maskStyle = null
+      return
+    }
+    maskStyle = document.createElement('style')
+    maskStyle.textContent = selectors
+      .map((s) => `${s}{color:transparent!important;-webkit-text-fill-color:transparent!important;background:#1f1f28!important;text-shadow:none!important;border-color:#1f1f28!important}${s} *{visibility:hidden!important}`)
+      .join('\n')
+    document.documentElement.appendChild(maskStyle)
+  }
+
+  // ---------- control channel from the engine ----------
+  window.__twControl = (cmd) => {
+    if (cmd.assertMode !== undefined) {
+      state.assertMode = cmd.assertMode
+      if (!state.assertMode) hideOverlay()
+    }
+    if (cmd.paused !== undefined) state.paused = cmd.paused
+    return { ...state }
+  }
+})()

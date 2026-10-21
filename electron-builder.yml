@@ -1,0 +1,53 @@
+appId: io.github.abdul712.tracewise
+productName: Tracewise
+copyright: Copyright © 2026 Tracewise contributors
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+  - '!**/*.map'
+asarUnpack:
+  - node_modules/sql.js/dist/*.wasm
+  - node_modules/uiohook-napi/**
+  - node_modules/tesseract.js/**
+  - node_modules/tesseract.js-core/**
+  - node_modules/@tesseract.js-data/**
+  - node_modules/playwright-core/**
+protocols:
+  - name: Tracewise
+    schemes: [tracewise]
+publish:
+  provider: github
+  owner: abdul712
+  repo: tracewise
+  releaseType: release
+win:
+  target:
+    - target: nsis
+    - target: msi
+    - target: portable
+  # Signing: set AZURE_* env vars for Azure Trusted Signing, or CSC_LINK/CSC_KEY_PASSWORD for a certificate.
+nsis:
+  oneClick: false
+  perMachine: false
+  allowElevation: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-Setup-${version}.${ext}
+msi:
+  perMachine: true
+  artifactName: ${productName}-${version}.${ext}
+portable:
+  artifactName: ${productName}-Portable-${version}.${ext}
+mac:
+  category: public.app-category.developer-tools
+  target: [dmg, zip]
+  hardenedRuntime: true
+  notarize: false
+  extendInfo:
+    NSMicrophoneUsageDescription: Tracewise records voice notes during test sessions.
+    NSScreenCaptureUsageDescription: Tracewise records the screen in screen mode.
+linux:
+  target: [AppImage, deb]
+  category: Development

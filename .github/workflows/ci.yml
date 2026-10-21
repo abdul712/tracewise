@@ -1,0 +1,30 @@
+name: CI
+
+# The public repository builds the Community edition. The Pro package (pro/) is private
+# and has its own CI.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  TRACEWISE_BUILD: community
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: No paid code in the Community bundle
+        run: |
+          if grep -rlE 'XrayConnector|class ScreenDriver|class VideoCapture|generateCypress|reportDocx' out/; then
+            echo 'Paid code found in the Community build' && exit 1
+          fi

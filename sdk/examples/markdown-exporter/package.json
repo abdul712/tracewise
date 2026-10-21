@@ -1,0 +1,1 @@
+{ "name": "tracewise-markdown-exporter", "version": "1.0.0", "main": "index.js", "tracewise": { "displayName": "Markdown exporter" } }

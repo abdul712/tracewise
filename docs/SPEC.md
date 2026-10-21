@@ -236,21 +236,24 @@ Tracewise ships from one codebase as a free, open-source Community edition and p
 
 ## Business model: open-core
 
-The core recorder is free under Apache-2.0, so testers adopt it bottom-up; companies pay for team, reporting and enterprise features. Prices below are starting assumptions to validate with early users.
+The core recorder is free under AGPL-3.0, so testers adopt it bottom-up; companies pay for professional, team and enterprise features. There are two builds: the public Community build, and the Pro build (Community plus the private `pro/` package), which a license key unlocks for Pro, Team or Enterprise. Prices below are the launch prices; `PLANS` in `src/shared/editions.ts` and `website/pricing.html` hold the same values.
 
-| Edition | Price (to validate) | For | Includes |
+| Edition | Price | For | Includes |
 | --- | --- | --- | --- |
 | Community | Free, open source | Individual testers, freelancers, small teams | Recorder and step capture; console and network logs; failure detection; annotation; AI defect drafts with the user's own key (any provider, including local models); filing to Jira, GitHub Issues and Linear; manual test cases; execution report (PDF or HTML); basic Playwright export; plugin SDK |
-| Pro | About $15–20 per user per month | Professional testers | Community features, plus video and instant replay, voice notes, duplicate detection, page objects and replay verification, all export formats, pushing to Xray, Zephyr and TestRail, priority email support |
-| Team | About $30–40 per user per month | QA teams | Pro features, plus shared workspaces, templates and prompts; dashboards and coverage; two-way tracker sync; Slack and Teams alerts; roles; cloud session sharing and guest portal |
+| Pro | $99 per user per year, or $299 once for a lifetime license | Professional testers | Community features, plus video and instant replay, voice notes, duplicate detection, page objects and replay verification, all export formats, pushing to Xray, Zephyr and TestRail, priority email support |
+| Team | $199 per user per year | QA teams | Pro features, plus shared workspaces, templates and prompts; dashboards and coverage; two-way tracker sync; Slack and Teams alerts; roles; cloud session sharing and guest portal |
 | Enterprise | Custom annual contract | Large organizations | Team features, plus single sign-on (SAML, OIDC, Active Directory), audit log, admin policy lock, on-premises update server, self-healing scripts, fix verification, SLA |
 
 **Ground rules**
 
 - The Community edition is fully usable on its own, offline, with the user's own AI key; it is not a crippled trial.
 - Features never move from free to paid once released.
-- Paid modules are in a private repository under a commercial license. A Functional Source License or Business Source License is an option if source visibility helps enterprise sales.
-- Outside contributors sign a contributor license agreement, so paid editions can include community contributions.
+- Paid modules are in a private repository (`pro/`) under a commercial license and EULA. The public repository builds without them; core code reaches them only through the `ProExtension` contract in `src/main/pro.ts`.
+- AGPL-3.0 stops a competitor from hosting a closed fork. Companies that cannot accept the AGPL can buy a commercial license.
+- The plugin SDK stays under Apache-2.0, so plugins can use any license.
+- Outside contributors sign a contributor license agreement (`CLA.md`), so paid editions can include community contributions.
+- A paid seat is one named person on up to 3 devices. Refunds are available for 14 days after a purchase. A lifetime license includes updates for its major version.
 
 **Go-to-market**
 
@@ -272,12 +275,12 @@ The core recorder is free under Apache-2.0, so testers adopt it bottom-up; compa
 | Licensing service | A hosted service such as Keygen, Cryptlex or LicenseSpring. Or self-hosted: the server signs licenses with a private key and the app verifies them offline with the embedded public key. |
 | Payments | Paddle or Lemon Squeezy handle checkout, tax and invoices, and issue keys automatically through a webhook. |
 | Plans | Community needs no key. Pro, Team and Enterprise keys unlock the paid modules, as listed under Business model. |
-| Activation rules | Each key is bound to a set number of machines (for example, 2 per seat). Users can deactivate a machine to move to a new laptop. |
+| Activation rules | Each key is bound to 3 machines per seat (`MACHINES_PER_SEAT` on the license server). Users can deactivate a machine to move to a new laptop. |
 | Validation | Checks the license online at each launch. Allows a 7-day offline grace period, then switches to read-only mode. |
 | Trials and expiry | A 14-day Pro trial with no card needed. Subscription expiry and renewal reminders. Remote revocation for refunds or abuse. |
 | Usage tracking | License check-in sends the key, an anonymous machine ID, app version and operating system. A dashboard shows active users, versions and churn. |
 | Analytics | Opt-in only, through Aptabase or PostHog. Anonymous feature counts. A telemetry toggle in Settings and a GDPR-ready privacy notice. |
-| Update hosting | GitHub Releases or Cloudflare R2. Enterprise customers can mirror updates to their own server. |
+| Update hosting | Community: GitHub Releases. Pro: https://downloads.tracewise.app/pro (`MAIN_VITE_UPDATE_URL` overrides). Enterprise customers can mirror updates to their own server. |
 | Support | In-app feedback and bug reporting, with an optional diagnostics bundle the user reviews before sending. |
 
 ## Competitive differentiation
@@ -312,7 +315,7 @@ Three phases, each shippable and usable on its own. Design quality is in scope f
 - AI defect draft, annotation editor, Jira filing with attachments
 - Manual test cases, execution report as PDF or HTML, and a basic Playwright script
 - Choose between at least three AI providers (Claude, OpenAI, OpenRouter), with per-task model picks
-- Community edition launch: public GitHub repo under Apache-2.0, signed installers, auto-updates from GitHub Releases, opt-in analytics
+- Community edition launch: public GitHub repo under AGPL-3.0, signed installers, auto-updates from GitHub Releases, opt-in analytics
 
 **v2: complete testing workflow**
 
