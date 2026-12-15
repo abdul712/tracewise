@@ -59,6 +59,7 @@ website/         static site: index, pricing, download, license, refunds, privac
 - **Domain events** go on `bus` (`events.ts`). Notifications, webhooks, plugins, the audit log and REST SSE consume them.
 - **User guides:** `docs/guides/NN-id.md` with front matter (`title`, `category` from `GUIDE_CATEGORIES`, `order`, `summary`, `topics`). They are bundled into the Help screen (`/help/:id`, F1, palette search). Links use `guide:<id>`, `#/settings/<section>` or `https:`; `[[Ctrl+K]]` renders keys; `> **Tip:**` renders a callout. Add `help="<id>"` to a screen's `PageHeader` (or `TAB_GUIDE` / `SECTION_GUIDE`) for its "?" button. `tests/guides.test.ts` fails on broken links or unknown guide ids, so update guides when UI labels change. Tour steps target `data-tour` attributes (`lib/tour.ts`).
 - **Styling:** use design tokens only (`bg-panel`, `text-muted`, `border-line`, `bg-accent`…), defined in `styles.css`. Shared strings go through `t()` in `i18n/` (en, es).
+- **Commits and PRs:** never add `Co-Authored-By` or `Claude-Session` trailers to commit messages, and no Claude session links in PR descriptions.
 
 ## Environment variables
 
