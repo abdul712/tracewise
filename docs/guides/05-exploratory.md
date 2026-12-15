@@ -31,7 +31,9 @@ The recorder bar shows a count for each tag. The execution report lists all note
 
 ## Voice notes
 
-Press [[Ctrl+Shift+V]] to start speaking, and press it again to stop. The note is transcribed when you have a speech-to-text model in [Settings → AI models](#/settings/ai), under **Voice transcription**.
+Press [[Ctrl+Shift+V]] to start speaking, and press it again to stop. The note is transcribed on your computer when a speech model is downloaded in [Settings → Voice](#/settings/voice), or with the **Voice transcription** model in [Settings → AI models](#/settings/ai).
+
+To have Tracewise act on what you say instead, see [Voice commands](guide:voice-commands).
 
 > **Note:** Voice notes are part of Tracewise Pro. The first time, your operating system asks for microphone access.
 

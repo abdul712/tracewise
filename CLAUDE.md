@@ -9,7 +9,7 @@ Docs: product spec `docs/SPEC.md` · in-app user guides `docs/guides/*.md` · sp
 - `npm run dev`: run with hot reload
 - `npm test`: Vitest unit tests (`tests/`)
 - `npm run typecheck`: main+shared (`tsconfig.node.json`) and renderer (`tsconfig.web.json`)
-- `npm run test:e2e`: build, then `e2e/smoke.mjs` (local page). `npm run test:community` builds Community and adds the edition checks. `SHOTS_DIR=…` keeps screenshots and reports.
+- `npm run test:e2e`: build, then `e2e/smoke.mjs` (local page). `npm run test:voice`: voice and typed commands (`e2e/voice.mjs`; `VOICE_WAV=…` adds real speech through a fake microphone). `npm run test:community` builds Community and adds the edition checks. `SHOTS_DIR=…` keeps screenshots and reports.
 - `npm run build:community` / `dist:community`: Community build and installers (`electron-builder.yml`, GitHub Releases)
 - Pro (needs `pro/`): `npm run test:pro` (unit + typecheck), `test:sauce` (full saucedemo.com run), `test:server` (Team server, Node ≥22.13), `dist:pro` (`pro/electron-builder.yml`)
 
@@ -18,10 +18,12 @@ Docs: product spec `docs/SPEC.md` · in-app user guides `docs/guides/*.md` · sp
 ```
 src/shared/      types.ts, api.ts (IPC contract), defaults.ts, editions.ts, integrations.ts (connector catalog),
                  codegen/ (plan → playwright + project scaffolds/CI; registerGenerator for more), locators, testcases,
-                 report, defect (templates, markdown/ADF/HTML), redact, guides.ts (front matter, Markdown → HTML, search)
+                 report, defect (templates, markdown/ADF/HTML), redact, guides.ts (front matter, Markdown → HTML, search),
+                 voice.ts (command grammar), speech.ts (local speech model catalog)
 src/main/        index.ts (desktop + headless --cli/--mcp + tracewise:// deep links), ipc.ts (handler registry),
                  pro.ts (ProExtension contract, ProOnlyError) + pro-stub.ts (Community: null)
                  recorder/ core.ts + drivers/{browser,embedded}.ts + capture.js/checks.js (injected, ?raw)
+                   + commands.ts (voice/typed commands → trusted input via driver.input)
                    + jpeg.ts + pagechecks.ts (visual/axe/perf)
                  ai/ gateway (routing, fallback, budget, transcribe) + providers (Anthropic SDK, Bedrock SDK, OpenAI-compatible)
                  integrations/ base, trackers/ (jira, github, linear + pro lookup), test
@@ -29,11 +31,13 @@ src/main/        index.ts (desktop + headless --cli/--mcp + tracewise:// deep li
                  exports.ts (pdf/html/md/csv; docx/xlsx via pro), license.ts (BUILD, Community refusals), plugins.ts,
                  api-server.ts (local REST), headless.ts (CLI + MCP), events.ts (domain bus),
                  webhooks.ts, audit.ts, policy.ts, network.ts, retention.ts, updater.ts, crash.ts, diagnostics.ts,
-                 menu.ts (macOS menu; Help opens guides)
+                 menu.ts (macOS menu; Help opens guides), speech.ts (model downloads, tw-models://)
 src/renderer/    screens/ (Home, Sessions, Session, Defects, Suites, Reports, Settings + settings/*, RecorderBar,
                  ScreenCapture, Help), components/ (session/*, DefectComposer, Annotator, Gate, HelpLink, Tour…),
+                 lib/{speech.ts, speech.worker.ts (Transformers.js), voice.ts (push-to-talk, hands-free, realtime)},
                  guides/ (bundles docs/guides via import.meta.glob ?raw), lib/{store.tsx,tour.ts}, i18n/
 pro/             PRIVATE repo (git-ignored). main/index.ts (ProExtension), office, share, replay, runs, sync, notify, team,
+                 voice/{agent (voice agent), realtime (OpenAI Realtime, Gemini Live, Phonic)},
                  recorder/{video,ffmpeg,screen}, integrations/{testmgmt,repos,docs,messaging,observability,5 trackers},
                  shared/codegen (cypress, selenium, register), server/ (Team server), e2e/saucedemo.mjs, EULA.txt
 sdk/             @tracewise/plugin-sdk types + example plugin (Apache-2.0)
@@ -43,7 +47,7 @@ website/         static site: index, pricing, download, license, refunds, privac
 ## Conventions
 
 - **New IPC method:** add it to `TracewiseApi` and `API_METHODS` in `src/shared/api.ts`, then implement it in `handlers` in `src/main/ipc.ts`. Startup throws if a handler is missing. New push events go in `EventChannel` and the preload `EVENTS`.
-- **Open core:** `src/` must never import from `pro/`. Core reaches paid code only through `pro` in `src/main/pro.ts` (`ProExtension`: handlers, start, deepLink, video, screenDriver, trackers, integrationTests, exportFormats, observabilityLinks, runs, permissions). Register a Community fallback in `ipc.ts` with `proOnly('…')`; `pro.handlers` override it. Read `pro` inside functions only (import cycle). Pro code imports core via `@main/…` and `@shared/…`. Extra codegen frameworks use `registerGenerator`. Prices live in `PLANS`/`REFUND_DAYS` (website must match, `tests/website.test.ts`).
+- **Open core:** `src/` must never import from `pro/`. Core reaches paid code only through `pro` in `src/main/pro.ts` (`ProExtension`: handlers, start, deepLink, video, screenDriver, trackers, integrationTests, exportFormats, observabilityLinks, runs, voice, permissions). Register a Community fallback in `ipc.ts` with `proOnly('…')`; `pro.handlers` override it. Read `pro` inside functions only (import cycle). Pro code imports core via `@main/…` and `@shared/…`. Extra codegen frameworks use `registerGenerator`. Prices live in `PLANS`/`REFUND_DAYS` (website must match, `tests/website.test.ts`).
 - **Paid features:** add the feature to `FEATURES` in `@shared/editions`. Gate it in main with `requireFeature()` / `can()` and in the UI with `<Gate>` / `useFeature()`. Development builds unlock everything (`status: 'dev'`). Set `TRACEWISE_LICENSE_ENFORCE=1` to test gating.
 - **Integrations:** add an entry to `@shared/integrations` (fields, secret, edition). The settings card is generated from it. Secrets live in the keychain as `integration:<id>`. Implement the connector under `src/main/integrations/` and add its test to `integrations/test.ts`.
 - **Secrets never reach the renderer.** Settings only carry `hasKey` / `hasSecret`.
@@ -79,3 +83,4 @@ website/         static site: index, pricing, download, license, refunds, privac
 - `media/<session>/<id>.bin`: encrypted screenshots, video, clips, audio, HAR and trace, served as `tw-media://<id>` with range support
 - `secrets.json`, `settings.json`, `license.bin`
 - `plugins/`
+- `models/<id>/`: downloaded local speech models (Moonshine, Whisper)

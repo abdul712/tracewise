@@ -7,7 +7,7 @@ import type { BrowserInfo, Settings } from '@shared/types'
 import captureScript from '../capture.js?raw'
 import checksScript from '../checks.js?raw'
 import { PageChecks } from '../pagechecks'
-import type { DriverHost, DriverResult, Emitted, RecorderDriver, Screenshot, StartOptions } from './types'
+import type { DriverHost, DriverResult, Emitted, PageInput, RecorderDriver, Screenshot, StartOptions } from './types'
 
 export function osName(): string {
   const map: Record<string, string> = { darwin: 'macOS', win32: 'Windows', linux: 'Linux' }
@@ -279,6 +279,37 @@ export class BrowserDriver implements RecorderDriver {
 
   async focus() {
     await this.activePage?.bringToFront().catch(() => undefined)
+  }
+
+  private page(): Page {
+    const page = this.activePage
+    if (!page || page.isClosed()) throw new Error('The browser window is closed.')
+    return page
+  }
+
+  readonly input: PageInput = {
+    evaluate: async <T>(expression: string) => (await this.page().evaluate(expression)) as T,
+    click: async (x, y, opts) => {
+      await this.page().mouse.click(x, y, { clickCount: opts?.double ? 2 : 1 })
+    },
+    insertText: (text) => this.page().keyboard.insertText(text),
+    press: (key) => this.page().keyboard.press(key === 'Space' ? ' ' : key),
+    wheel: (dy) => this.page().mouse.wheel(0, dy),
+    goto: async (url) => {
+      await this.page().goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 })
+    },
+    history: async (action) => {
+      const page = this.page()
+      const opts = { waitUntil: 'domcontentloaded' as const, timeout: 30_000 }
+      if (action === 'back') await page.goBack(opts)
+      else if (action === 'forward') await page.goForward(opts)
+      else await page.reload(opts)
+    },
+    settle: async () => {
+      const page = this.page()
+      await page.waitForTimeout(300)
+      await page.waitForLoadState('domcontentloaded', { timeout: 8000 }).catch(() => undefined)
+    },
   }
 
   async stop(): Promise<DriverResult> {

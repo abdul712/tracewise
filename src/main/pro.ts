@@ -1,6 +1,7 @@
 import type { ConnectionTestResult, ExportFormat } from '@shared/api'
 import { PRICING_URL } from '@shared/editions'
 import type { CaptureEvent, IntegrationId, Run } from '@shared/types'
+import type { CommandResult } from '@shared/voice'
 import extension from '@pro'
 import type { ReportData } from './exports'
 import type { TrackerConnector } from './integrations/trackers/types'
@@ -48,6 +49,8 @@ export interface ProExtension {
   exportFormats?: Partial<Record<ExportFormat, (d: ReportData, summary?: string) => Promise<{ data: Buffer; mime: string; ext: string }>>>
   observabilityLinks?(events: CaptureEvent[], around: number): Promise<{ name: string; url: string }[]>
   runs?: { replay(sessionId: string, opts?: { attempts?: number; headless?: boolean }): Promise<Run>; runSuite(suiteId: string): Promise<Run> }
+  /** Voice agent: free-form spoken requests ("log in as the standard user") become recorded steps. */
+  voice?: { agent(text: string, ctx: ProContext): Promise<CommandResult> }
   /** Team roles. Without a team workspace, everything is allowed. */
   permissions?: { can(p: Permission): boolean }
 }

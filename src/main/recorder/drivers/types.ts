@@ -55,6 +55,24 @@ export interface DriverResult {
   localStorage?: Record<string, string>
 }
 
+/**
+ * Real (trusted) input into the recorded page, for voice and typed commands.
+ * The page's capture script records what this does like any manual action.
+ */
+export interface PageInput {
+  /** Evaluate an expression in the page's main frame and return the value. */
+  evaluate<T = unknown>(expression: string): Promise<T>
+  click(x: number, y: number, opts?: { double?: boolean }): Promise<void>
+  insertText(text: string): Promise<void>
+  /** A key name such as Enter, Tab, Escape, ArrowDown or a single character. */
+  press(key: string): Promise<void>
+  wheel(deltaY: number): Promise<void>
+  goto(url: string): Promise<void>
+  history(action: 'back' | 'forward' | 'reload'): Promise<void>
+  /** Wait for the page to settle after an action that may navigate. */
+  settle(): Promise<void>
+}
+
 /** One way of watching the tester: Playwright browser, embedded WebView or the whole screen. */
 export interface RecorderDriver {
   readonly mode: 'browser' | 'embedded' | 'screen'
@@ -63,5 +81,7 @@ export interface RecorderDriver {
   screenshot(opts: { settle: boolean }): Promise<Screenshot | null>
   control(cmd: { assertMode?: boolean; paused?: boolean }): Promise<void>
   focus(): Promise<void>
+  /** Drive the page (browser and embedded modes; screen mode has none). */
+  readonly input?: PageInput
   stop(): Promise<DriverResult>
 }

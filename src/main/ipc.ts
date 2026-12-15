@@ -6,6 +6,7 @@ import { API_METHODS, type DashboardData, type DeepPartial, type ExportFormat, t
 import { DEFAULT_PROMPTS, DEFAULT_SETTINGS } from '@shared/defaults'
 import { isReadOnly } from '@shared/editions'
 import { sessionContext } from '@shared/defect'
+import { parseCommands } from '@shared/voice'
 import { integration } from '@shared/integrations'
 import type { AiTask, Defect, DocsKind, ID, IntegrationId, NoteTag, Project, ProviderConfig, RepoKind, Role, ScriptFramework, Settings, Step, Suite, TestMgmtKind, TrackerKind } from '@shared/types'
 import { adapterFor, gateway, listModels, monthCost, monthStart } from './ai'
@@ -23,6 +24,7 @@ import * as license from './license'
 import { deleteSessionMedia, storeMedia } from './media'
 import { exporters, listPlugins, pluginsDir, runExporter, setPluginEnabled } from './plugins'
 import { getPolicy } from './policy'
+import { downloadSpeechModel, removeSpeechModel, speechStatus } from './speech'
 import type { RecorderEngine } from './recorder/core'
 import { canDo, isProBuild, pro, proOnly, requirePermission, type Handler } from './pro'
 import { getSecret, providerAccount, removeSecret, setSecret } from './secrets'
@@ -243,15 +245,35 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
       assertUrl: () => engine.assertUrl(),
       state: () => engine.state(),
       focusBar: () => setBarExpanded(false),
-      voice: (audio: ArrayBuffer, mime: string) => {
+      voice: (audio: ArrayBuffer, mime: string, transcript?: string) => {
         license.requireFeature('voiceNotes')
-        return engine.voiceNote(Buffer.from(audio), mime)
+        return engine.voiceNote(Buffer.from(audio), mime, transcript)
+      },
+      /** Voice commands are free. Requests the grammar cannot read go to the Pro voice agent when it is on. */
+      command: async (text: string) => {
+        guardWritable()
+        const { commands, unknown } = parseCommands(text)
+        const voice = getSettings().voice
+        if ((unknown.length || !commands.length) && voice.agent && pro.voice && license.can('voiceAgent')) return pro.voice.agent(text, { engine, broadcast })
+        return engine.command(text)
       },
       setListening: (on: boolean) => engine.setListening(on),
       saveReplay: () => {
         license.requireFeature('instantReplay')
         return engine.saveInstantReplay()
       },
+    },
+    speech: {
+      models: () => speechStatus(),
+      download: (id: string) => downloadSpeechModel(id, (p) => broadcast('speech:progress', p)),
+      remove: (id: string) => removeSpeechModel(id),
+      transcribe: (audio: ArrayBuffer, mime: string) => gateway.transcribe(Buffer.from(audio), mime, { sessionId: engine.currentSession?.id }),
+    },
+    voice: {
+      realtimeStart: proOnly('Realtime voice'),
+      realtimeAudio: proOnly('Realtime voice'),
+      realtimeStop: () => undefined,
+      testRealtime: proOnly('Realtime voice'),
     },
     media: {
       saveAnnotated: (sessionId: ID, stepId: ID | undefined, pngBase64: string) => storeMedia(sessionId, 'annotated', 'image/png', Buffer.from(pngBase64, 'base64'), stepId),

@@ -10,6 +10,7 @@ import { runHeadless } from './headless'
 import { registerIpc } from './ipc'
 import { validateOnline } from './license'
 import { handleMediaProtocol, registerMediaScheme } from './media'
+import { handleModelsProtocol } from './speech'
 import { applyNetworkSettings } from './network'
 import { loadPlugins, wirePluginEvents } from './plugins'
 import { RecorderEngine } from './recorder/core'
@@ -124,6 +125,7 @@ function startDesktop() {
       bind(k.note, () => prompt('note'))
       bind(k.fail, () => prompt('fail'))
       bind(k.voice, () => prompt('voice'))
+      bind(k.command, () => getBarWindow()?.webContents.send('recorder:prompt', { kind: 'command' }))
       bind(k.assert, () => void engine.toggleAssert())
       bind(k.screenshot, () => void engine.screenshot())
       bind(k.replay, () => void engine.saveInstantReplay())
@@ -137,6 +139,7 @@ function startDesktop() {
   engine.on('state', (s) => broadcast('recorder:state', s))
   engine.on('step', (s) => broadcast('recorder:step', s))
   engine.on('event', (e) => broadcast('recorder:event', e))
+  engine.on('command', (r) => broadcast('recorder:command', r))
   wirePluginEvents(engine)
   bus.on('run.progress', (run) => broadcast('runs:progress', run))
   bus.onEvent('run.finished', (run) => broadcast('runs:progress', run))
@@ -169,6 +172,7 @@ function startDesktop() {
     await openDb()
     migrateSecrets()
     handleMediaProtocol()
+    handleModelsProtocol()
     applyTheme()
     await applyNetworkSettings().catch(() => undefined)
     await initCrashReporting().catch(() => undefined)

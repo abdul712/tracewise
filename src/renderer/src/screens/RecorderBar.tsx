@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { AppWindow, Camera, CheckCircle2, History, Link2, MessageSquarePlus, Mic, Pause, Play, Square, XCircle } from 'lucide-react'
+import { AppWindow, Camera, CheckCircle2, History, Keyboard, Link2, Loader2, MessageSquarePlus, Mic, Pause, Play, Speech, Square, XCircle } from 'lucide-react'
 import type { NoteTag, Step } from '@shared/types'
 import { Tip } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useFeature, useNow, useStore } from '@/lib/store'
 import { cn, formatDuration, prettyAccel } from '@/lib/utils'
+import { localTranscript, useVoiceCommands, type VoiceFeedback, type VoiceMode } from '@/lib/voice'
 
 const TAGS: { id: NoteTag; label: string; color: string }[] = [
   { id: 'problem', label: 'Problem', color: 'bg-fail' },
@@ -18,7 +19,7 @@ const TAGS: { id: NoteTag; label: string; color: string }[] = [
 export function RecorderBar() {
   const { recorder, settings } = useStore()
   const now = useNow(500)
-  const [prompt, setPrompt] = useState<'note' | 'fail' | null>(null)
+  const [prompt, setPrompt] = useState<'note' | 'fail' | 'command' | null>(null)
   const [text, setText] = useState('')
   const [tag, setTag] = useState<NoteTag>('problem')
   const [flash, setFlash] = useState<Step | null>(null)
@@ -27,6 +28,15 @@ export function RecorderBar() {
   const replayOk = useFeature('instantReplay')
   const rec = useRef<MediaRecorder | null>(null)
   const [listening, setListening] = useState(false)
+  const handsFreeOk = useFeature('handsFree')
+  const realtimeOk = useFeature('realtimeVoice')
+  const [said, setSaid] = useState<VoiceFeedback | null>(null)
+  const voiceMode: VoiceMode = settings?.voice.realtime.enabled && realtimeOk ? 'realtime' : settings?.voice.handsFree && handsFreeOk ? 'handsFree' : 'push'
+  const commands = useVoiceCommands(settings?.voice, voiceMode, setSaid)
+  const toggleCommand = useRef(commands.toggle)
+  toggleCommand.current = commands.toggle
+  const settingsRef = useRef(settings)
+  settingsRef.current = settings
 
   async function toggleVoice() {
     if (rec.current) {
@@ -45,7 +55,7 @@ export function RecorderBar() {
         setListening(false)
         void api.recorder.setListening(false)
         const blob = new Blob(chunks, { type: 'audio/webm' })
-        if (blob.size > 1000) await api.recorder.voice(await blob.arrayBuffer(), 'audio/webm')
+        if (blob.size > 1000) await api.recorder.voice(await blob.arrayBuffer(), 'audio/webm', await localTranscript(blob, settingsRef.current?.voice))
       }
       r.start()
       rec.current = r
@@ -60,8 +70,9 @@ export function RecorderBar() {
     document.body.classList.add('transparent')
     document.documentElement.style.background = 'transparent'
     const offPrompt = api.on('recorder:prompt', (p) => {
-      const kind = (p as { kind: 'note' | 'fail' | 'voice' }).kind
+      const kind = (p as { kind: 'note' | 'fail' | 'voice' | 'command' }).kind
       if (kind === 'voice') void toggleVoice()
+      else if (kind === 'command') void toggleCommand.current()
       else openPrompt(kind)
     })
     const offStep = api.on('recorder:step', (s) => {
@@ -82,7 +93,14 @@ export function RecorderBar() {
     return () => clearTimeout(id)
   }, [flash])
 
-  function openPrompt(kind: 'note' | 'fail') {
+  // What was heard stays until the result arrives; results and errors stay a little longer.
+  useEffect(() => {
+    if (!said || said.kind === 'heard') return
+    const id = setTimeout(() => setSaid(null), said.ok === false || said.kind === 'error' ? 6000 : 3500)
+    return () => clearTimeout(id)
+  }, [said])
+
+  function openPrompt(kind: 'note' | 'fail' | 'command') {
     setPrompt(kind)
     setText('')
     window.tracewise.expandBar(true)
@@ -97,6 +115,11 @@ export function RecorderBar() {
   async function submit() {
     if (prompt === 'note' && text.trim()) await api.recorder.note(text.trim(), tag)
     if (prompt === 'fail') await api.recorder.markFail(text.trim())
+    if (prompt === 'command' && text.trim()) {
+      closePrompt()
+      await commands.run(text.trim())
+      return
+    }
     closePrompt()
   }
 
@@ -127,7 +150,12 @@ export function RecorderBar() {
 
         <div className={cn('relative h-6 min-w-0 flex-1 overflow-hidden px-1', settings?.recorderLayout === 'minimal' && 'invisible')}>
           <AnimatePresence mode="wait">
-            {flash ? (
+            {said ? (
+              <motion.div key={`said-${said.kind}-${said.text}`} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.18 }} className="truncate text-[12px] leading-6 text-white/80" role="status" title={said.text}>
+                <span className={cn('mr-1.5', said.kind === 'heard' || said.kind === 'reply' ? 'text-[#a99bff]' : said.ok === false || said.kind === 'error' ? 'text-[#ff7b7f]' : 'text-[#5fe0a0]')}>●</span>
+                {said.kind === 'heard' ? `“${said.text}”` : said.text}
+              </motion.div>
+            ) : flash ? (
               <motion.div key={flash.id} initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.18 }} className="truncate text-[12px] leading-6 text-white/80">
                 <span className={cn('mr-1.5', flash.status === 'failed' ? 'text-[#ff7b7f]' : 'text-[#5fe0a0]')}>●</span>
                 {flash.description}
@@ -145,7 +173,9 @@ export function RecorderBar() {
                         {n}
                       </span>
                     ))}
-                    {listening && <span className="flex items-center gap-1 text-[#ff8a8e]"><span className="size-1.5 animate-pulse rounded-full bg-[#ff5a5f]" />Listening</span>}
+                    {(listening || commands.status === 'listening') && <span className="flex items-center gap-1 text-[#ff8a8e]"><span className="size-1.5 animate-pulse rounded-full bg-[#ff5a5f]" />{commands.status === 'listening' ? (voiceMode === 'push' ? 'Listening · press again to run' : 'Listening for commands') : 'Listening'}</span>}
+                    {commands.status === 'transcribing' && <span className="text-[#a99bff]">Understanding…</span>}
+                    {commands.status === 'running' && <span className="text-[#a99bff]">Running…</span>}
                     {recorder.errorCount > 0 && <span className="rounded-full bg-[#ff5a5f]/20 px-1.5 font-medium text-[#ff8a8e]">{recorder.errorCount} issues</span>}
                     {paused && <span className="text-[#ffb224]">Paused</span>}
                   </>
@@ -156,6 +186,24 @@ export function RecorderBar() {
         </div>
 
         <div className="no-drag flex items-center gap-0.5">
+          <Tip content={tip(commands.status === 'listening' ? (voiceMode === 'push' ? 'Run what you said' : 'Stop listening') : voiceMode === 'realtime' ? 'Talk to Tracewise (realtime)' : voiceMode === 'handsFree' ? 'Hands-free voice commands' : 'Voice command', hk?.command)}>
+            <button
+              className={cn(btn, commands.status === 'listening' && 'bg-[#6d5efc] text-white hover:bg-[#6d5efc]')}
+              onClick={() => void commands.toggle()}
+              aria-label="Voice command"
+              aria-pressed={commands.status === 'listening'}
+              data-testid="voice-command"
+            >
+              {commands.status === 'transcribing' || commands.status === 'running' ? <Loader2 className="animate-spin" /> : <Speech />}
+            </button>
+          </Tip>
+          {settings?.recorderLayout !== 'minimal' && (
+            <Tip content="Type a command">
+              <button className={btn} onClick={() => openPrompt('command')} aria-label="Type a command" data-testid="type-command">
+                <Keyboard />
+              </button>
+            </Tip>
+          )}
           <Tip content={tip('Note', hk?.note)}>
             <button className={btn} onClick={() => openPrompt('note')} aria-label="Add note">
               <MessageSquarePlus />
@@ -250,14 +298,14 @@ export function RecorderBar() {
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={(e) => e.key === 'Escape' && closePrompt()}
-                placeholder={prompt === 'fail' ? 'What went wrong? (optional)' : 'Write a note…'}
+                placeholder={prompt === 'fail' ? 'What went wrong? (optional)' : prompt === 'command' ? 'Click Sign in · type bob into Username · verify text Welcome' : 'Write a note…'}
                 className="h-9 flex-1 rounded-lg border border-white/10 bg-white/6 px-3 text-[13px] text-white outline-none placeholder:text-white/35 focus:border-[#6d5efc]"
               />
               <button type="button" onClick={closePrompt} className="h-9 rounded-lg px-3 text-[12.5px] text-white/60 hover:text-white">
                 Cancel
               </button>
               <button type="submit" className={cn('h-9 rounded-lg px-3.5 text-[12.5px] font-semibold', prompt === 'fail' ? 'bg-[#ff5a5f] text-white' : 'bg-[#6d5efc] text-white')}>
-                {prompt === 'fail' ? 'Mark fail' : 'Add note'}
+                {prompt === 'fail' ? 'Mark fail' : prompt === 'command' ? 'Run' : 'Add note'}
               </button>
             </div>
           </motion.form>

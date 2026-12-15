@@ -1,6 +1,6 @@
-import type { IntegrationId } from './types'
+import type { IntegrationId, RealtimeVoiceProvider, VoiceKind } from './types'
 
-export type IntegrationCategory = 'tracker' | 'testmgmt' | 'repo' | 'ci' | 'messaging' | 'docs' | 'observability'
+export type IntegrationCategory = 'tracker' | 'testmgmt' | 'repo' | 'ci' | 'messaging' | 'docs' | 'observability' | 'voice'
 
 export interface IntegrationField {
   key: string
@@ -33,6 +33,7 @@ export const CATEGORY_LABEL: Record<IntegrationCategory, string> = {
   messaging: 'Messaging',
   docs: 'Docs and knowledge',
   observability: 'Observability',
+  voice: 'Realtime voice',
 }
 
 const url = (key: string, label: string, placeholder: string, help?: string): IntegrationField => ({ key, label, placeholder, help, type: 'url', required: true })
@@ -276,7 +277,14 @@ export const INTEGRATIONS: IntegrationDef[] = [
     secret: null,
     edition: 'pro',
   },
+  // ---------- Realtime voice (speech-to-speech, the tester's own key) ----------
+  { id: 'openairealtime', name: 'OpenAI Realtime', categories: ['voice'], blurb: 'Speech-to-speech for realtime voice in the recorder (Settings → Voice).', fields: [], secret: { label: 'OpenAI API key', help: 'https://platform.openai.com/api-keys' }, docs: 'https://platform.openai.com/docs/guides/realtime', edition: 'pro' },
+  { id: 'geminilive', name: 'Gemini Live', categories: ['voice'], blurb: 'Google speech-to-speech for realtime voice in the recorder (Settings → Voice).', fields: [], secret: { label: 'Gemini API key', help: 'https://aistudio.google.com/apikey' }, docs: 'https://ai.google.dev/gemini-api/docs/live-api', edition: 'pro' },
+  { id: 'phonic', name: 'Phonic', categories: ['voice'], blurb: 'Phonic speech-to-speech for realtime voice in the recorder (Settings → Voice).', fields: [], secret: { label: 'Phonic API key', help: 'https://phonic.ai' }, docs: 'https://docs.phonic.ai', edition: 'pro' },
 ]
+
+/** The integration that holds each realtime voice service's API key. */
+export const REALTIME_INTEGRATION: Record<RealtimeVoiceProvider, VoiceKind> = { openai: 'openairealtime', gemini: 'geminilive', phonic: 'phonic' }
 
 export const integration = (id: IntegrationId) => INTEGRATIONS.find((i) => i.id === id)!
 

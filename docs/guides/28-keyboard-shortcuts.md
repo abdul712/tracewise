@@ -33,6 +33,7 @@ These work in every app while a session records. To change them, go to [Settings
 | Pause or resume | [[Ctrl+Shift+P]] |
 | Voice note | [[Ctrl+Shift+V]] |
 | Save instant replay | [[Ctrl+Shift+R]] |
+| Voice command (talk, then run) | [[Ctrl+Shift+Space]] |
 
 ## In assert mode
 
