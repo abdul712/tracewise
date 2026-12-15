@@ -25,4 +25,4 @@ jobs:
           path-to-signatures: signatures/cla.json
           path-to-document: https://github.com/${{ github.repository }}/blob/main/CLA.md
           branch: main
-          allowlist: abdul712,bot*
+          allowlist: abdul712,Claude,bot*
