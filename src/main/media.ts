@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import { join } from 'node:path'
 import { protocol } from 'electron'
 import { MEDIA_SCHEME } from '@shared/api'
+import { MODELS_SCHEME } from '@shared/speech'
 import type { ID, MediaItem } from '@shared/types'
 import { media as mediaTable } from './db'
 import { readEncrypted, userPath, writeEncrypted } from './vault'
@@ -59,7 +60,11 @@ export function deleteSessionMedia(sessionId: ID): void {
 }
 
 export function registerMediaScheme(): void {
-  protocol.registerSchemesAsPrivileged([{ scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } }])
+  // One call registers every scheme: tw-media (recordings) and tw-models (local speech models, see speech.ts).
+  protocol.registerSchemesAsPrivileged([
+    { scheme: MEDIA_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+    { scheme: MODELS_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } },
+  ])
 }
 
 /** Serve decrypted media to the renderer as tw-media://<id>, with byte ranges for video seeking. */

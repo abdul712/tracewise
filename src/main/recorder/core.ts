@@ -4,11 +4,13 @@ import type { StartSessionInput } from '@shared/api'
 import { describeStep } from '@shared/locators'
 import { redactDeep, redactText } from '@shared/redact'
 import type { CaptureEvent, CaptureMode, Locator, NoteTag, Project, RecorderState, Session, Settings, Step, StepAction } from '@shared/types'
+import { describeCommand, parseCommands, type CommandResult, type VoiceCommand } from '@shared/voice'
 import * as db from '../db'
 import { storeMedia } from '../media'
 import { BrowserDriver } from './drivers/browser'
 import { EmbeddedDriver } from './drivers/embedded'
 import type { DriverEvent, DriverHost, DriverResult, Emitted, RecorderDriver } from './drivers/types'
+import { CommandError, outline, runCommand, type CommandHost, type PageOutline } from './commands'
 import { pro, ProOnlyError, type VideoCaptureLike } from '../pro'
 
 /** Actions after which the page usually changes, so a screenshot is worth taking in "on change" mode. */
@@ -54,7 +56,7 @@ function createDriver(mode: CaptureMode): RecorderDriver {
  * steps, screenshots, console/network events, video and instant-replay clips.
  *
  * Events: 'state' (RecorderState), 'step' (Step), 'event' (CaptureEvent),
- * 'failure' (Step), 'timebox' (Session), 'ended' (Session)
+ * 'failure' (Step), 'timebox' (Session), 'ended' (Session), 'command' (CommandResult)
  */
 export class RecorderEngine extends EventEmitter {
   private driver: RecorderDriver | null = null
@@ -433,11 +435,21 @@ export class RecorderEngine extends EventEmitter {
   }
 
   /** Voice note: stored audio plus a transcript filled in when speech-to-text finishes. */
-  async voiceNote(audio: Buffer, mime: string) {
+  async voiceNote(audio: Buffer, mime: string, transcript?: string) {
     if (!this.session) return
     const session = this.session
     const media = storeMedia(session.id, 'audio', mime, audio)
     const step = await this.addStep({ action: 'voice', audioId: media.id, description: 'Voice note (transcribing…)', status: 'info', noteTag: 'note' })
+    if (transcript !== undefined) {
+      // Transcribed on this computer (local speech model).
+      const text = redactText(transcript.trim(), { secrets: [...this.secrets], emails: false })
+      step.transcript = text
+      step.value = text
+      step.description = text ? `Voice note: ${text}` : 'Voice note'
+      db.steps.save(step)
+      this.emit('step', step)
+      return
+    }
     if (!this.options.transcribe) {
       step.description = 'Voice note'
       db.steps.save(step)
@@ -454,6 +466,75 @@ export class RecorderEngine extends EventEmitter {
     }
     db.steps.save(step)
     this.emit('step', step)
+  }
+
+  // ---------- voice and typed commands ----------
+
+  private commandHost(): CommandHost {
+    return {
+      input: this.session?.mode === 'screen' ? undefined : this.driver?.input,
+      paused: this.paused,
+      currentUrl: () => this.driver?.currentUrl() ?? '',
+      note: (text, tag) => this.note(text, tag),
+      markFail: (text) => this.markFail(text),
+      screenshot: () => this.screenshot(),
+      pause: () => this.pause(),
+      resume: () => this.resume(),
+      stop: () => this.stop(),
+      assertUrl: () => this.assertUrl(),
+      failedAssert: async (description, kind, expected, reason) => {
+        if (!this.session) return
+        this.errorCount++
+        await this.addStep({ action: 'assert', url: this.driver?.currentUrl(), assertion: { kind, expected }, description, status: 'failed', flags: [reason] })
+        this.pushState()
+      },
+    }
+  }
+
+  /** Run commands in order, stopping at the first that fails. Emits 'command'. */
+  async executeCommands(commands: VoiceCommand[], text: string, via: CommandResult['via'] = 'grammar'): Promise<CommandResult> {
+    if (!this.session) throw new Error('Start a recording session to use voice commands.')
+    let done = 0
+    const lines: string[] = []
+    let ok = true
+    for (const cmd of commands) {
+      try {
+        lines.push(await runCommand(cmd, this.commandHost()))
+        done++
+        if (!this.session) break
+      } catch (err) {
+        ok = false
+        lines.push(err instanceof CommandError ? err.message : `${describeCommand(cmd)} failed: ${(err as Error).message.split('\n')[0]}`)
+        break
+      }
+    }
+    const result: CommandResult = { ok, text, message: ok ? lines.join(' · ') : lines[lines.length - 1], commands, done, via }
+    this.emit('command', result)
+    return result
+  }
+
+  /** Parse what the tester said or typed with the built-in grammar and run it. */
+  async command(text: string): Promise<CommandResult> {
+    const { commands, unknown } = parseCommands(text)
+    if (!commands.length || unknown.length) {
+      const result: CommandResult = {
+        ok: false,
+        text,
+        message: unknown.length && commands.length ? `Did not understand "${unknown[0]}". Nothing was done.` : `Did not understand "${text.trim()}". Try "click Sign in" or "type hello into Search".`,
+        commands,
+        done: 0,
+        via: 'grammar',
+      }
+      this.emit('command', result)
+      return result
+    }
+    return this.executeCommands(commands, text)
+  }
+
+  /** The current page's interactive elements and text, for the voice agent. */
+  async pageOutline(): Promise<PageOutline | null> {
+    if (!this.session || this.session.mode === 'screen') return null
+    return outline(this.driver?.input)
   }
 
   async pause() {

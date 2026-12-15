@@ -95,6 +95,7 @@ Features by module, with the phase each ships in (see Roadmap).
 | Capture | Synchronized video with console and network timeline | v2 |
 | Capture | Instant replay buffer (last N minutes, no reproduction needed) | v2 |
 | Capture | Voice notes with transcription | v2 |
+| Capture | Voice and typed commands that act in the page and record the steps, with free local speech-to-text (Community); voice agent, hands-free and realtime speech-to-speech (Pro) | v3 |
 | Capture | Screen mode for desktop or mobile apps (OCR-based steps) | v3 |
 | Capture | Pause, resume, continue session; domain allowlist for auto-record | MVP |
 | Capture | Custom metadata (app version, tenant, feature flags) | v2 |
@@ -241,7 +242,7 @@ The core recorder is free under AGPL-3.0, so testers adopt it bottom-up; compani
 | Edition | Price | For | Includes |
 | --- | --- | --- | --- |
 | Community | Free, open source | Individual testers, freelancers, small teams | Recorder and step capture; console and network logs; failure detection; annotation; AI defect drafts with the user's own key (any provider, including local models); filing to Jira, GitHub Issues and Linear; manual test cases; execution report (PDF or HTML); basic Playwright export; plugin SDK |
-| Pro | $99 per user per year, or $299 once for a lifetime license | Professional testers | Community features, plus video and instant replay, voice notes, duplicate detection, page objects and replay verification, all export formats, pushing to Xray, Zephyr and TestRail, priority email support |
+| Pro | $99 per user per year, or $299 once for a lifetime license | Professional testers | Community features, plus video and instant replay, voice notes, the voice agent, hands-free and realtime voice, duplicate detection, page objects and replay verification, all export formats, pushing to Xray, Zephyr and TestRail, priority email support |
 | Team | $199 per user per year | QA teams | Pro features, plus shared workspaces, templates and prompts; dashboards and coverage; two-way tracker sync; Slack and Teams alerts; roles; cloud session sharing and guest portal |
 | Enterprise | Custom annual contract | Large organizations | Team features, plus single sign-on (SAML, OIDC, Active Directory), audit log, admin policy lock, on-premises update server, self-healing scripts, fix verification, SLA |
 

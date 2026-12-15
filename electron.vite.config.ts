@@ -31,8 +31,14 @@ export default defineConfig({
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
     resolve: {
-      alias: { '@shared': alias['@shared'], '@': resolve(__dirname, 'src/renderer/src') },
+      alias: {
+        '@shared': alias['@shared'],
+        '@': resolve(__dirname, 'src/renderer/src'),
+        // onnxruntime-web runtime files for local speech-to-text, shipped with the app (no CDN).
+        '@ort': resolve(__dirname, 'node_modules/onnxruntime-web/dist'),
+      },
     },
+    worker: { format: 'es' },
     plugins: [react(), tailwindcss()],
     build: {
       rollupOptions: { input: resolve(__dirname, 'src/renderer/index.html') },

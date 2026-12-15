@@ -6,7 +6,27 @@ import captureScript from '../capture.js?raw'
 import checksScript from '../checks.js?raw'
 import { PageChecks } from '../pagechecks'
 import { osName, traceIdFrom } from './browser'
-import type { DriverHost, DriverResult, Emitted, RecorderDriver, Screenshot, StartOptions } from './types'
+import type { DriverHost, DriverResult, Emitted, PageInput, RecorderDriver, Screenshot, StartOptions } from './types'
+
+/** CDP key data for keys that commands press. */
+const CDP_KEYS: Record<string, { code: string; keyCode: number; text?: string }> = {
+  Enter: { code: 'Enter', keyCode: 13, text: '\r' },
+  Tab: { code: 'Tab', keyCode: 9 },
+  Escape: { code: 'Escape', keyCode: 27 },
+  Space: { code: 'Space', keyCode: 32, text: ' ' },
+  Backspace: { code: 'Backspace', keyCode: 8 },
+  Delete: { code: 'Delete', keyCode: 46 },
+  ArrowUp: { code: 'ArrowUp', keyCode: 38 },
+  ArrowDown: { code: 'ArrowDown', keyCode: 40 },
+  ArrowLeft: { code: 'ArrowLeft', keyCode: 37 },
+  ArrowRight: { code: 'ArrowRight', keyCode: 39 },
+  PageUp: { code: 'PageUp', keyCode: 33 },
+  PageDown: { code: 'PageDown', keyCode: 34 },
+  Home: { code: 'Home', keyCode: 36 },
+  End: { code: 'End', keyCode: 35 },
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 interface CdpResponse {
   requestId: string
@@ -208,6 +228,63 @@ export class EmbeddedDriver implements RecorderDriver {
   async focus() {
     this.win?.show()
     this.win?.focus()
+  }
+
+  private wc() {
+    if (!this.win || this.win.isDestroyed()) throw new Error('The window is closed.')
+    return this.win.webContents
+  }
+
+  private async waitForLoad(timeoutMs = 15_000) {
+    const wc = this.wc()
+    await sleep(150)
+    if (!wc.isLoading()) return
+    await new Promise<void>((resolve) => {
+      const done = () => resolve()
+      wc.once('dom-ready', done)
+      setTimeout(done, timeoutMs)
+    })
+  }
+
+  readonly input: PageInput = {
+    evaluate: async <T>(expression: string) => (await this.evaluate(expression)) as T,
+    click: async (x, y, opts) => {
+      const clicks = opts?.double ? 2 : 1
+      await this.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y })
+      for (let n = 1; n <= clicks; n++) {
+        await this.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: n })
+        await this.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: n })
+      }
+    },
+    insertText: async (text) => {
+      await this.send('Input.insertText', { text })
+    },
+    press: async (key) => {
+      const k = CDP_KEYS[key] ?? { code: `Key${key.toUpperCase()}`, keyCode: key.toUpperCase().charCodeAt(0), text: key }
+      const name = key === 'Space' ? ' ' : key
+      await this.send('Input.dispatchKeyEvent', { type: k.text ? 'keyDown' : 'rawKeyDown', key: name, code: k.code, windowsVirtualKeyCode: k.keyCode, text: k.text, unmodifiedText: k.text })
+      await this.send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: k.code, windowsVirtualKeyCode: k.keyCode })
+    },
+    wheel: async (dy) => {
+      const [w, h] = this.win?.getContentSize() ?? [800, 600]
+      await this.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: w / 2, y: h / 2, deltaX: 0, deltaY: dy })
+    },
+    goto: async (url) => {
+      await this.wc().loadURL(url).catch((err: Error) => {
+        if (!/ERR_ABORTED/.test(err.message)) throw err
+      })
+    },
+    history: async (action) => {
+      const wc = this.wc()
+      if (action === 'back') wc.navigationHistory.goBack()
+      else if (action === 'forward') wc.navigationHistory.goForward()
+      else wc.reload()
+      await this.waitForLoad()
+    },
+    settle: async () => {
+      await sleep(300)
+      await this.waitForLoad(8000)
+    },
   }
 
   async stop(): Promise<DriverResult> {

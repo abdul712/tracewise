@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import { API_METHODS, MEDIA_SCHEME, type EventChannel, type TracewiseApi } from '@shared/api'
 
-const EVENTS: EventChannel[] = ['recorder:state', 'recorder:step', 'recorder:event', 'recorder:prompt', 'recorder:timebox', 'updates:status', 'settings:changed', 'license:changed', 'runs:progress', 'defects:changed', 'notice', 'nav']
+const EVENTS: EventChannel[] = ['recorder:state', 'recorder:step', 'recorder:event', 'recorder:prompt', 'recorder:timebox', 'updates:status', 'settings:changed', 'license:changed', 'runs:progress', 'defects:changed', 'notice', 'nav', 'recorder:command', 'speech:progress', 'voice:realtime']
 
 const api: Record<string, unknown> = {}
 for (const [ns, methods] of Object.entries(API_METHODS)) {

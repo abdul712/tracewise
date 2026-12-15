@@ -1,3 +1,5 @@
+import type { SpeechModelStatus } from './speech'
+import type { CommandResult } from './voice'
 import type {
   AiTask,
   AuditEntry,
@@ -199,9 +201,30 @@ export interface TracewiseApi {
     assertUrl(): Promise<void>
     state(): Promise<RecorderState>
     focusBar(): Promise<void>
-    voice(audio: ArrayBuffer, mime: string): Promise<void>
+    /** Voice note; `transcript` is set when speech was turned into text on this computer. */
+    voice(audio: ArrayBuffer, mime: string, transcript?: string): Promise<void>
     setListening(on: boolean): Promise<void>
     saveReplay(): Promise<void>
+    /** Run a spoken or typed command ("click Sign in"). Free-form requests go to the Pro voice agent. */
+    command(text: string): Promise<CommandResult>
+  }
+  speech: {
+    /** Local speech-to-text models and whether each is downloaded. */
+    models(): Promise<SpeechModelStatus[]>
+    /** Download a model; progress arrives on 'speech:progress'. */
+    download(id: string): Promise<void>
+    remove(id: string): Promise<void>
+    /** Speech-to-text through the "Voice transcription" AI route (the tester's own key). */
+    transcribe(audio: ArrayBuffer, mime: string): Promise<string>
+  }
+  voice: {
+    /** Pro: start a speech-to-speech conversation with the configured realtime provider. */
+    realtimeStart(): Promise<void>
+    /** Pro: 16-bit mono PCM at 16 kHz from the microphone. */
+    realtimeAudio(pcm: ArrayBuffer): Promise<void>
+    realtimeStop(): Promise<void>
+    /** Pro: check the realtime provider's API key. */
+    testRealtime(): Promise<ConnectionTestResult>
   }
   media: {
     url(id: ID): string
@@ -318,6 +341,9 @@ export type EventChannel =
   | 'defects:changed'
   | 'notice'
   | 'nav'
+  | 'recorder:command'
+  | 'speech:progress'
+  | 'voice:realtime'
 
 export type DeepPartial<T> = {
   [K in keyof T]?: T[K] extends (infer U)[] ? U[] : T[K] extends object ? DeepPartial<T[K]> : T[K]
@@ -330,7 +356,9 @@ export const API_METHODS = {
   license: ['info', 'activate', 'deactivate', 'startTrial', 'refresh'],
   projects: ['list', 'save', 'remove'],
   sessions: ['list', 'get', 'remove', 'rename', 'updateStep', 'deleteStep', 'stats', 'defects', 'dashboard', 'search', 'addComment'],
-  recorder: ['start', 'stop', 'pause', 'resume', 'note', 'markFail', 'screenshot', 'toggleAssert', 'assertUrl', 'state', 'focusBar', 'voice', 'setListening', 'saveReplay'],
+  recorder: ['start', 'stop', 'pause', 'resume', 'note', 'markFail', 'screenshot', 'toggleAssert', 'assertUrl', 'state', 'focusBar', 'voice', 'setListening', 'saveReplay', 'command'],
+  speech: ['models', 'download', 'remove', 'transcribe'],
+  voice: ['realtimeStart', 'realtimeAudio', 'realtimeStop', 'testRealtime'],
   media: ['saveAnnotated', 'save'],
   ai: ['listModels', 'testProvider', 'addProvider', 'removeProvider', 'usage', 'defaultPrompt', 'previewPrompt', 'cleanSteps', 'analyzeScreenshot'],
   artifacts: [
@@ -365,3 +393,12 @@ export const API_METHODS = {
 } as const
 
 export const MEDIA_SCHEME = 'tw-media'
+
+/** Payloads of the 'voice:realtime' event (Pro realtime voice). */
+export type RealtimeEvent =
+  | { type: 'state'; state: 'connecting' | 'listening' | 'stopped' | 'error'; message?: string }
+  | { type: 'heard'; text: string }
+  | { type: 'reply'; text: string }
+  /** 16-bit mono PCM at 24 kHz to play back. */
+  | { type: 'audio'; pcm: ArrayBuffer }
+  | { type: 'command'; result: CommandResult }

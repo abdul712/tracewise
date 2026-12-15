@@ -10,7 +10,12 @@ How every item in the [product spec](SPEC.md) maps to the code. **Verified** mea
 | Console, network (HAR), Playwright trace, device and browser info, local storage | Verified | `drivers/browser.ts` |
 | Synchronised video with console and network timeline | Verified (video stored) | `recorder/video.ts`, `session/VideoPanel.tsx` |
 | Instant replay buffer (last N minutes) | Verified | `VideoCapture.clip`, `saveInstantReplay` |
-| Voice notes with transcription | Built (needs a microphone and a speech-to-text key) | `RecorderBar.tsx`, `gateway.transcribe` |
+| Voice notes with transcription | Built (local speech model, or a speech-to-text key) | `RecorderBar.tsx`, `lib/speech.ts`, `gateway.transcribe` |
+| Voice and typed commands (Community): grammar, real input in the page, recorded as steps | Verified (`e2e/voice.mjs`: browser and embedded, spoken through a fake microphone) | `shared/voice.ts`, `recorder/commands.ts`, `capture.js` (`__twFind`) |
+| Local speech-to-text: Moonshine and Whisper with Transformers.js, downloaded once, offline | Verified (Moonshine Tiny in `e2e/voice.mjs`) | `main/speech.ts`, `lib/speech.worker.ts` |
+| Voice agent (Pro): free-form requests planned by the Voice agent model | Built (unit tests with a mocked model; not run against a live model) | `pro/main/voice/agent.ts` |
+| Hands-free voice (Pro) | Verified (`e2e/voice.mjs`) | `lib/speech.ts` (`PhraseListener`) |
+| Realtime voice (Pro): OpenAI Realtime, Gemini Live, Phonic with the tester's key | Built (protocol unit tests against a fake socket; not run against the live services) | `pro/main/voice/realtime.ts` |
 | Screen mode for desktop or mobile apps (OCR steps) | Built (needs Screen Recording and Accessibility permission) | `drivers/screen.ts`, `screens/ScreenCapture.tsx` |
 | Embedded mode (WebView) | Verified | `drivers/embedded.ts` |
 | Pause, resume; domain allowlist | Verified (unit) | `core.ts`, `hostAllowed` |

@@ -360,7 +360,7 @@ export interface ProviderConfig {
   favorites: string[]
 }
 
-export type AiTask = 'steps' | 'defect' | 'testCases' | 'script' | 'vision' | 'summary' | 'transcribe' | 'heal' | 'search' | 'translate'
+export type AiTask = 'steps' | 'defect' | 'testCases' | 'script' | 'vision' | 'summary' | 'transcribe' | 'heal' | 'search' | 'translate' | 'voice'
 
 export interface ModelRef {
   providerId: ID
@@ -406,7 +406,8 @@ export type MessagingKind = 'slack' | 'teams' | 'email'
 export type DocsKind = 'confluence' | 'notion' | 'sharepoint'
 export type ObservabilityKind = 'sentry' | 'datadog' | 'newrelic'
 export type CiKind = 'jenkins' | 'githubactions' | 'bitbucketpipelines' | 'gitlabci'
-export type IntegrationId = TrackerKind | TestMgmtKind | RepoKind | MessagingKind | DocsKind | ObservabilityKind | CiKind
+export type VoiceKind = 'openairealtime' | 'geminilive' | 'phonic'
+export type IntegrationId = TrackerKind | TestMgmtKind | RepoKind | MessagingKind | DocsKind | ObservabilityKind | CiKind | VoiceKind
 
 /** Stored state of one connector card. Secrets live in the keychain; only `hasSecret` is visible. */
 export interface IntegrationState {
@@ -449,6 +450,30 @@ export interface Hotkeys {
   pause: string
   voice: string
   replay: string
+  /** Push-to-talk for voice commands. */
+  command: string
+}
+
+/** Speech-to-speech services for the Pro realtime voice mode (the tester's own API key). */
+export type RealtimeVoiceProvider = 'openai' | 'gemini' | 'phonic'
+
+export interface VoiceSettings {
+  /** Where speech is turned into text: on this computer (free) or the "Voice transcription" AI route. */
+  engine: 'local' | 'cloud'
+  /** Local model id from SPEECH_MODELS. */
+  localModel: string
+  /** Spoken language for multilingual models ('' = detect). */
+  language: string
+  /** Show what was heard before running it. */
+  confirm: boolean
+  /** Pro: free-form requests ("log in as the standard user") go to the AI voice agent. */
+  agent: boolean
+  /** Pro: listen continuously and act on each phrase after a pause. */
+  handsFree: boolean
+  /** Pro: silence (ms) that ends a phrase in hands-free mode. */
+  silenceMs: number
+  /** Pro: talk to a speech-to-speech model instead (needs that service's API key). */
+  realtime: { enabled: boolean; provider: RealtimeVoiceProvider; model: string; voiceReplies: boolean }
 }
 
 export interface PromptTemplate {
@@ -528,6 +553,7 @@ export interface Settings {
   replay: { attempts: number; heal: boolean; aiHeal: boolean; headless: boolean; stepTimeoutMs: number }
   sync: { enabled: boolean; intervalMin: number; verifyOnResolve: boolean; commentResults: boolean }
   api: { enabled: boolean; port: number }
+  voice: VoiceSettings
   enterprise: {
     proxy: string
     proxyBypass: string

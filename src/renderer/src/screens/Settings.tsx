@@ -6,6 +6,7 @@ import {
   Bot,
   Building2,
   Camera,
+  Speech,
   KeyRound,
   LayoutTemplate,
   Terminal,
@@ -41,6 +42,7 @@ import { EnterpriseSection } from './settings/Enterprise'
 import { IntegrationsSection } from './settings/Integrations'
 import { LicenseSection } from './settings/License'
 import { NotificationsSection } from './settings/Notifications'
+import { VoiceSection } from './settings/Voice'
 import { PlatformSection } from './settings/Platform'
 import { Row, Section } from './settings/shared'
 import { TeamSection } from './settings/Team'
@@ -57,6 +59,7 @@ const SECTIONS = [
   { id: 'notifications', label: 'Notifications', icon: Bell },
   { id: 'projects', label: 'Projects', icon: FolderKanban },
   { id: 'capture', label: 'Capture', icon: Camera },
+  { id: 'voice', label: 'Voice', icon: Speech },
   { id: 'privacy', label: 'Privacy & masking', icon: ShieldCheck },
   { id: 'shortcuts', label: 'Shortcuts', icon: Keyboard },
   { id: 'script', label: 'Scripts & replay', icon: Code2 },
@@ -77,6 +80,7 @@ const SECTION_GUIDE: Record<(typeof SECTIONS)[number]['id'], string> = {
   notifications: 'integrations',
   projects: 'integrations',
   capture: 'capture-modes',
+  voice: 'voice-commands',
   privacy: 'privacy',
   shortcuts: 'keyboard-shortcuts',
   script: 'automated-scripts',
@@ -116,6 +120,7 @@ export function SettingsScreen() {
                 integrations: <IntegrationsSection />,
                 projects: <ProjectsSection />,
                 capture: <CaptureSection />,
+                voice: <VoiceSection />,
                 privacy: <PrivacySection />,
                 shortcuts: <ShortcutsSection />,
                 script: <ScriptSection />,
@@ -1075,6 +1080,7 @@ function ShortcutsSection() {
     ['pause', 'Pause / resume'],
     ['voice', 'Voice note (start / stop)'],
     ['replay', 'Save instant replay'],
+    ['command', 'Voice command (talk / run)'],
   ]
   return (
     <>

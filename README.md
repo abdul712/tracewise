@@ -19,6 +19,7 @@ Tracewise is a desktop app that opens a real Chrome or Edge window through Playw
 - **Every step:** semantic locators and a screenshot with the element highlighted.
 - **Logs:** console errors, HTTP failures, error messages and slow requests, plus HAR and a Playwright trace.
 - **Video and replay:** session video, and instant-replay clips of the minutes before each failure.
+- **Voice commands:** say "type standard user into Username, then click Login" and Tracewise does it in the page and records the steps. Speech-to-text runs on your computer with open-source models (Moonshine, Whisper), free and offline.
 - **Notes:** voice notes with transcription, and Problem / Question / Idea / Praise notes for exploratory charters.
 - **Automatic checks:** visual anomalies, accessibility (axe-core) and performance on every page.
 
@@ -57,7 +58,7 @@ Tracewise is a desktop app that opens a real Chrome or Edge window through Playw
 | Edition | Price | What it adds |
 | --- | --- | --- |
 | **Community** | Free, open source (AGPL-3.0) | Browser and embedded recording, logs and checks, defects to Jira, GitHub and Linear, test cases, Playwright tests, PDF/HTML/Markdown/CSV reports, any AI model, REST API, CLI, MCP and plugins |
-| **Pro** | $99 per user per year, or $299 lifetime | Video and instant replay, voice notes, screen mode, replay and suites, Cypress and Selenium, five more trackers, test management, pull requests, Word and Excel, email |
+| **Pro** | $99 per user per year, or $299 lifetime | Video and instant replay, voice notes, the voice agent and realtime voice, screen mode, replay and suites, Cypress and Selenium, five more trackers, test management, pull requests, Word and Excel, email |
 | **Team** | $199 per user per year | The self-hosted Team server: workspaces, roles, templates, two-way sync, Slack and Teams, sharing and dashboards |
 | **Enterprise** | Custom | SSO, audit log, admin policy, self-healing, fix verification, on-premises updates |
 

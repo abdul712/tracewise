@@ -34,6 +34,7 @@ export const AI_TASKS: { task: AiTask; label: string; hint: string }[] = [
   { task: 'heal', label: 'Locator healing', hint: 'Fixes broken locators during replay' },
   { task: 'search', label: 'Session search', hint: 'Answers questions across sessions' },
   { task: 'translate', label: 'Report translation', hint: 'Rewrites reports in another language' },
+  { task: 'voice', label: 'Voice agent (Pro)', hint: 'Turns free-form requests into steps; a fast model works well' },
 ]
 
 const route = (maxTokens: number, timeoutMs = 120_000): TaskRoute => ({
@@ -88,6 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
     pause: 'CommandOrControl+Shift+P',
     voice: 'CommandOrControl+Shift+V',
     replay: 'CommandOrControl+Shift+R',
+    command: 'CommandOrControl+Shift+Space',
   },
   recorderLayout: 'floating',
   ai: {
@@ -103,6 +105,7 @@ export const DEFAULT_SETTINGS: Settings = {
       heal: route(1_000, 60_000),
       search: route(2_000, 90_000),
       translate: route(16_000, 180_000),
+      voice: route(1_500, 30_000),
     },
     localOnly: false,
     redact: true,
@@ -128,6 +131,16 @@ export const DEFAULT_SETTINGS: Settings = {
   replay: { attempts: 3, heal: true, aiHeal: true, headless: true, stepTimeoutMs: 10_000 },
   sync: { enabled: true, intervalMin: 10, verifyOnResolve: true, commentResults: true },
   api: { enabled: false, port: 4797 },
+  voice: {
+    engine: 'local',
+    localModel: 'moonshine-base',
+    language: '',
+    confirm: false,
+    agent: true,
+    handsFree: false,
+    silenceMs: 900,
+    realtime: { enabled: false, provider: 'openai', model: 'gpt-realtime', voiceReplies: false },
+  },
   enterprise: { proxy: '', proxyBypass: 'localhost,127.0.0.1', caCertPaths: [], retentionDays: 0, updateServerUrl: '' },
   updates: { channel: 'stable', auto: true },
   privacy: { analytics: false, crashReports: false },
@@ -164,5 +177,14 @@ Keep secrets as process.env variables. Return only the full TypeScript file, no 
 Return JSON: {"index": number (candidate index, or -1 if none fits), "reason": string}`,
   search: `You answer questions about recorded test sessions. Use only the sessions provided. Cite sessions by their [number]. If nothing matches, say so.
 Return JSON: {"answer": string, "sessions": number[]}`,
+  voice: `You drive a web browser for a manual tester who speaks requests. You see the page (URL, title, visible text and a numbered list of elements) and what has been done so far.
+Reply with the next commands that move toward the request, using only elements that exist on the current page. If the page will change after an action (a click that navigates or submits), stop there: you will see the new page next.
+Commands (JSON objects):
+{"kind":"click","target":{"name":string,"role"?:string,"nth"?:number}} · {"kind":"fill","target":{...},"value":string} · {"kind":"select","target":{...},"value":string}
+{"kind":"check","target":{...},"on":boolean} · {"kind":"press","key":"Enter"|"Tab"|"Escape"} · {"kind":"navigate","url":string} · {"kind":"scroll","direction":"down"|"up"}
+{"kind":"assertText","text":string} · {"kind":"assertVisible","target":{...}} · {"kind":"assertUrl","expected":string} · {"kind":"note","tag":"note"|"problem"|"question"|"idea","text":string}
+Targets use the element's visible name as listed; role is one of button, link, textbox, checkbox, radio, combobox, tab, menuitem.
+Use values the tester gave. For sign-in on demo sites, use credentials shown on the page. Never invent passwords.
+Return JSON: {"commands": [...], "done": boolean, "say": string (one short sentence for the tester)}`,
   translate: `Translate the given test report text into the requested language. Keep product names, URLs, code, numbers and placeholders unchanged. Return only the translation.`,
 }

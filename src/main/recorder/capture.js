@@ -464,6 +464,230 @@
     document.documentElement.appendChild(maskStyle)
   }
 
+  // ---------- voice and typed commands ----------
+  // The engine finds an element here, then clicks and types with real (trusted) input,
+  // so the listeners above record the action exactly as if the tester had done it.
+  const words = (s) =>
+    norm(String(s || ''))
+      .replace(/([a-z])([A-Z])/g, '$1 $2')
+      .toLowerCase()
+      .replace(/[_\-./:#]+/g, ' ')
+      .replace(/[^\p{L}\p{N}\s]/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+
+  const FIELD_ROLES = new Set(['textbox', 'searchbox', 'combobox', 'spinbutton'])
+  const ROLE_OK = {
+    button: (el, role) => role === 'button' || (el.tagName === 'INPUT' && ['submit', 'button', 'reset', 'image'].includes(inputType(el))),
+    link: (el, role) => role === 'link',
+    textbox: (el, role) => isTextEntry(el) || FIELD_ROLES.has(role),
+    checkbox: (el, role) => role === 'checkbox' || role === 'switch',
+    radio: (el, role) => role === 'radio',
+    combobox: (el, role) => el.tagName === 'SELECT' || role === 'combobox' || role === 'listbox',
+    tab: (el, role) => role === 'tab',
+    menuitem: (el, role) => role === 'menuitem' || role === 'menuitemcheckbox' || role === 'menuitemradio',
+    heading: (el, role) => role === 'heading',
+    img: (el, role) => role === 'img',
+    option: (el, role) => role === 'option',
+  }
+
+  function namesOf(el) {
+    const out = [accessibleName(el), labelText(el), el.getAttribute('placeholder'), el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('alt'), el.getAttribute('name'), el.id]
+    for (const attr of TEST_ID_ATTRS) out.push(el.getAttribute(attr))
+    if (el.tagName === 'INPUT' && ['submit', 'button'].includes(inputType(el))) out.push(el.value)
+    const text = norm(el.innerText || '')
+    if (text && text.length <= 120) out.push(text)
+    return out.map(words).filter(Boolean)
+  }
+
+  function nameScore(names, want) {
+    if (!want) return 0
+    const wantWords = want.split(' ')
+    let best = 0
+    for (const n of names) {
+      if (n === want) return 100
+      if (n.startsWith(want + ' ') || n.endsWith(' ' + want)) best = Math.max(best, 80 - Math.min(20, n.length - want.length))
+      else if (n.includes(want)) best = Math.max(best, 70 - Math.min(20, n.length - want.length))
+      else if (want.includes(n) && n.length >= 3) best = Math.max(best, 45)
+      else {
+        const have = new Set(n.split(' '))
+        const hits = wantWords.filter((w) => have.has(w) || [...have].some((h) => h.length > 3 && (h.startsWith(w) || w.startsWith(h)))).length
+        if (hits) best = Math.max(best, Math.round((hits / wantWords.length) * 55) - (hits < wantWords.length ? 10 : 0))
+      }
+    }
+    return best
+  }
+
+  const CANDIDATES = INTERACTIVE + ',[role],h1,h2,h3,h4,h5,h6,img,[data-test],[data-testid],td,th,li,p,span,div,dt,dd'
+
+  /** Ranked elements matching a spoken name and optional role; the best first. */
+  function findAll(target) {
+    const want = words(target.name)
+    const roleOk = target.role && ROLE_OK[target.role]
+    const scored = []
+    const seen = new Set()
+    for (const raw of document.querySelectorAll(CANDIDATES)) {
+      if (raw.closest('[data-tracewise-overlay]')) continue
+      // Text inside a button or link counts for the button or link.
+      let el = raw
+      if (!raw.matches(INTERACTIVE)) {
+        const up = raw.closest(INTERACTIVE)
+        if (up) el = up
+      }
+      if (el.tagName === 'LABEL' && el.control) el = el.control
+      if (seen.has(el)) continue
+      seen.add(el)
+      const hidden = !visible(el)
+      // Custom checkboxes often hide the real input behind a styled label.
+      if (hidden && !(el.tagName === 'INPUT' && ['checkbox', 'radio'].includes(inputType(el)) && el.labels && el.labels.length)) continue
+      const role = implicitRole(el)
+      let score = nameScore(namesOf(el), want)
+      if (!score) continue
+      const interactive = el.matches(INTERACTIVE) || isTextEntry(el)
+      if (interactive) score += 15
+      if (roleOk) score += roleOk(el, role) ? 25 : -40
+      // Prefer the smallest element that matches (a cell over its row).
+      if (!interactive) score -= Math.min(15, Math.floor(norm(el.innerText || '').length / 40))
+      if (score > 25) scored.push({ el, score })
+    }
+    scored.sort((a, b) => b.score - a.score || (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    if (!scored.length) return []
+    // Elements as good as the best one, in page order, so "the second Add to cart" works.
+    const top = scored[0].score
+    const tied = scored.filter((s) => s.score >= top - 5).map((s) => s.el)
+    tied.sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
+    return tied
+  }
+
+  let lastFound = null
+
+  function pointFor(el) {
+    // A hidden checkbox is clicked through its label.
+    const hit = !visible(el) && el.labels && el.labels[0] ? el.labels[0] : el
+    hit.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+    const r = hit.getBoundingClientRect()
+    let x = r.x + r.width / 2
+    let y = r.y + r.height / 2
+    // Something covering the centre (a badge, an icon) is fine if it is inside the element.
+    const top = document.elementFromPoint(x, y)
+    if (top && top !== hit && !hit.contains(top) && !top.contains(hit)) {
+      x = r.x + Math.min(8, r.width / 2)
+      y = r.y + Math.min(8, r.height / 2)
+    }
+    return { x, y }
+  }
+
+  /** Find an element for a command; returns where to click and what it is. */
+  window.__twFind = (target) => {
+    const all = findAll(target)
+    if (!all.length) return { found: false, count: 0 }
+    const nth = target.nth === undefined ? 0 : target.nth < 0 ? all.length + target.nth : target.nth
+    const el = all[Math.max(0, Math.min(all.length - 1, nth))]
+    lastFound = el
+    const { x, y } = pointFor(el)
+    const d = describe(el)
+    return {
+      found: true,
+      count: all.length,
+      x,
+      y,
+      tag: d.tag,
+      role: d.role,
+      name: d.name || norm(el.innerText || el.value || '').slice(0, 80),
+      text: isTextEntry(el),
+      select: el.tagName === 'SELECT',
+      checkbox: el.tagName === 'INPUT' && ['checkbox', 'radio'].includes(inputType(el)) ? true : ['checkbox', 'switch', 'radio'].includes(d.role || ''),
+      checked: el.tagName === 'INPUT' ? el.checked : el.getAttribute('aria-checked') === 'true',
+      value: el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' ? el.value : undefined,
+    }
+  }
+
+  /** Select the text in the field found last, so typing replaces it. */
+  window.__twSelectAll = () => {
+    const el = document.activeElement
+    if (!el) return false
+    if (typeof el.select === 'function') el.select()
+    else if (el.isContentEditable) document.execCommand('selectAll')
+    return true
+  }
+
+  /** Record the field's value now instead of on blur. */
+  window.__twFlush = () => flushFill(document.activeElement)
+
+  /** Choose an option in the <select> found last; records the select step. */
+  window.__twChoose = (value) => {
+    const el = lastFound
+    if (!el || el.tagName !== 'SELECT') return { ok: false, message: 'That is not a dropdown.' }
+    const want = words(value)
+    let best = null
+    let bestScore = 0
+    for (const opt of el.options) {
+      const s = nameScore([words(opt.textContent), words(opt.value), words(opt.label)].filter(Boolean), want)
+      if (s > bestScore) {
+        best = opt
+        bestScore = s
+      }
+    }
+    if (!best || bestScore < 30) return { ok: false, message: `No option like "${value}". Options: ${[...el.options].map((o) => norm(o.textContent)).slice(0, 8).join(', ')}` }
+    el.value = best.value
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    el.dispatchEvent(new Event('change', { bubbles: true }))
+    emit({ type: 'select', value: best.value || norm(best.textContent), ...base(el) })
+    return { ok: true, option: norm(best.textContent) }
+  }
+
+  /** Spoken assertions: record a passing assert step, or report what is missing. */
+  window.__twAssert = (a) => {
+    if (a.kind === 'text') {
+      const want = norm(a.text).toLowerCase()
+      let best = null
+      for (const el of document.querySelectorAll('body *')) {
+        if (el.closest('[data-tracewise-overlay],script,style,noscript')) continue
+        const t = norm(el.innerText || '')
+        if (!t || !t.toLowerCase().includes(want) || !visible(el)) continue
+        if (!best || t.length < norm(best.innerText).length) best = el
+      }
+      if (!best) {
+        // Spoken text loses punctuation and case: compare words too.
+        const w = words(a.text)
+        for (const el of document.querySelectorAll('body *')) {
+          const t = words(el.innerText || '')
+          if (!t || !t.includes(w) || !visible(el)) continue
+          if (!best || t.length < words(best.innerText).length) best = el
+        }
+      }
+      if (!best) return { ok: false, message: `"${a.text}" is not on the page.` }
+      const shown = norm(best.innerText)
+      emit({ type: 'assert', kind: 'text', expected: shown.length <= 120 ? shown : a.text, ...base(best) })
+      return { ok: true }
+    }
+    const all = findAll(a.target)
+    if (!all.length) return { ok: false, message: `Could not find "${a.target.name}".` }
+    const el = all[0]
+    if (a.kind === 'visible') {
+      if (!visible(el)) return { ok: false, message: `"${a.target.name}" is not visible.` }
+      emit({ type: 'assert', kind: 'visible', ...base(el) })
+      return { ok: true }
+    }
+    const value = el.isContentEditable ? el.innerText : el.value !== undefined ? String(el.value) : norm(el.innerText)
+    if (!words(value).includes(words(a.value))) return { ok: false, message: `"${a.target.name}" has "${value}", not "${a.value}".`, actual: value }
+    emit({ type: 'assert', kind: 'value', expected: value, ...base(el) })
+    return { ok: true }
+  }
+
+  /** Elements a command could target, for suggestions and the voice agent. */
+  window.__twOutline = () => {
+    const out = []
+    for (const el of document.querySelectorAll(INTERACTIVE + ',h1,h2,h3')) {
+      if (out.length >= 120 || !visible(el)) continue
+      const d = describe(el)
+      const name = d.name || norm(el.innerText || el.value || el.getAttribute('placeholder') || '').slice(0, 80)
+      if (!name && !isTextEntry(el)) continue
+      out.push({ role: d.role || d.tag, name, value: isTextEntry(el) && !isSecret(el) ? el.value : undefined, checked: el.tagName === 'INPUT' && ['checkbox', 'radio'].includes(inputType(el)) ? el.checked : undefined })
+    }
+    return { url: location.href, title: document.title, elements: out, text: norm(document.body ? document.body.innerText : '').slice(0, 2000) }
+  }
+
   // ---------- control channel from the engine ----------
   window.__twControl = (cmd) => {
     if (cmd.assertMode !== undefined) {
