@@ -42,7 +42,7 @@ src/renderer/    screens/ (Home, Sessions, Session, Defects, Suites, Reports, Se
 server/          Team server (Hono, node:sqlite): workspaces, roles, SSO, shares, guest portal, audit, update mirror
 e2e/             smoke.mjs, voice.mjs, saucedemo.mjs
 sdk/             @tracewise/plugin-sdk types + example plugin (Apache-2.0)
-website/         static site: index, pricing (free), download, license, privacy
+website/         static site: index, download, license, privacy
 ```
 
 ## Conventions

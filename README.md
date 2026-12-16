@@ -2,7 +2,9 @@
 
 # Tracewise
 
-Turn one manual testing session into every QA artifact: test cases, an execution report, defects filed in Jira with evidence, and a runnable Playwright script. No browser extension needed.
+Turn one manual testing session into every QA artifact: test cases, an execution report, defects filed in your tracker with evidence, and runnable Playwright, Cypress or Selenium tests. No browser extension needed.
+
+**Free and open source, with every feature included.** There is one version: no paid editions, license keys, trials or seat limits.
 
 Tracewise is a desktop app that opens a real Chrome or Edge window through Playwright and records what you do in it: every step with a semantic locator and screenshot, console errors, network failures and error toasts. When you stop, you review the timeline, draft defects with AI (or without it), and export everything.
 
@@ -20,6 +22,7 @@ Tracewise is a desktop app that opens a real Chrome or Edge window through Playw
 - **Logs:** console errors, HTTP failures, error messages and slow requests, plus HAR and a Playwright trace.
 - **Video and replay:** session video, and instant-replay clips of the minutes before each failure.
 - **Voice commands:** say "type standard user into Username, then click Login" and Tracewise does it in the page and records the steps. Speech-to-text runs on your computer with open-source models (Moonshine, Whisper), free and offline.
+- **Voice agent:** describe a task in your own words ("log in as the standard user and add two items to the cart") and an AI model plans and runs the steps. Hands-free listening and realtime speech-to-speech (OpenAI Realtime, Gemini Live, Phonic) work with your own API key.
 - **Notes:** voice notes with transcription, and Problem / Question / Idea / Praise notes for exploratory charters.
 - **Automatic checks:** visual anomalies, accessibility (axe-core) and performance on every page.
 
@@ -47,17 +50,19 @@ Tracewise is a desktop app that opens a real Chrome or Edge window through Playw
 
 **Platform.**
 - **Integration points:** local REST API, webhooks, a CLI for CI, an MCP server for AI agents, and a plugin SDK.
-- **Enterprise:** a self-hosted Team server with roles, SSO (OIDC, SAML), audit log, admin policy lock, proxy and certificate support, retention, and an on-premises update mirror.
+- **Self-hosted Team server and admin controls:** a Team server with roles, SSO (OIDC, SAML), audit log, admin policy lock, proxy and certificate support, retention, and an on-premises update mirror.
 
 **Help built in.** 28 step-by-step guides in the app (press F1), a **?** on every screen that opens its guide, guide search in the command palette, and a one-minute product tour.
 
 **Private by default.** Sessions are encrypted at rest with a key held in the OS keychain. Secrets are masked before any AI call, export or upload.
 
-## Free and open source
+## Download
 
-Every feature is in this repository and in every download: there are no paid editions, license keys, trials or seat limits. Teams that want shared workspaces, SSO and shared sessions run the open-source [Team server](server/README.md) themselves.
+Get the installer for Windows, macOS or Linux from [GitHub Releases](https://github.com/abdul712/tracewise/releases/latest). The app updates itself from there.
 
-## Getting started
+Teams that want shared workspaces, SSO and shared sessions run the open-source [Team server](server/README.md) on their own infrastructure (Docker image included).
+
+## Build from source
 
 Requirements: Node.js 22+, and Google Chrome or Microsoft Edge installed.
 
@@ -73,6 +78,7 @@ npm run dev          # start the app with hot reload
 | `npm run test:e2e` | Build, then record a real session end to end against a local test page |
 | `npm run test:voice` | Build, then check voice and typed commands |
 | `npm run test:server` | Team server tests (Node 22.13+) |
+| `npm run test:sauce` | Full feature run against saucedemo.com |
 | `npm run typecheck` | Type-check main, preload and renderer |
 | `npm run dist` | Build installers for the current OS (NSIS, MSI, portable, DMG, AppImage) |
 
@@ -85,9 +91,13 @@ npm run dev          # start the app with hot reload
 - [REST API, CLI, MCP server and plugins](docs/platform.md)
 - [Enterprise deployment](docs/enterprise.md)
 - [Team server](server/README.md)
-- [Website](website/) (pricing, license, privacy)
+- [Website](website/) (home, download, license, privacy)
 - [Contributing](CONTRIBUTING.md) and the [Contributor License Agreement](CLA.md)
 
 ## Licence
 
 Tracewise, including the Team server in `server/`, is open source under the [GNU AGPL v3.0](LICENSE). The plugin SDK in `sdk/` is under [Apache-2.0](sdk/LICENSE). Contributors sign the [CLA](CLA.md).
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem, follow [SECURITY.md](SECURITY.md).

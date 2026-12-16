@@ -9,7 +9,7 @@ Thank you for your help. This page tells you how to send a change.
 
 ## Contributor License Agreement
 
-You must sign the [Contributor License Agreement](CLA.md) before we can merge your pull request. The agreement lets us ship your change under the AGPL and, where a company needs one, under a separate commercial license. You keep the copyright in your work.
+You must sign the [Contributor License Agreement](CLA.md) before we can merge your pull request. The agreement lets us ship your change in Tracewise. You keep the copyright in your work.
 
 1. Open your pull request.
 2. The CLA check adds a comment to the pull request.

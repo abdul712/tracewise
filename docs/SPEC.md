@@ -237,16 +237,15 @@ Tracewise ships as one free, open-source build with every feature. There are no 
 
 ## Business model: free and open source
 
-Everything is free under AGPL-3.0: the app, every feature and the self-hosted Team server. With AI tools anyone can build a recorder like this, so the product competes on being complete, polished and free, not on a paywall. The project can still earn from optional services.
+Everything is free under AGPL-3.0: the app, every feature and the self-hosted Team server. With AI tools anyone can build a recorder like this, so the product competes on being complete, polished and free, not on a paywall.
 
 **Ground rules**
 
 - One build with every feature. No paid editions, license keys, trials, seat limits or upgrade prompts.
 - The app works fully offline with the user's own AI key or a local model.
-- AGPL-3.0 stops a competitor from hosting a closed fork. Companies that cannot accept the AGPL can ask for a commercial license.
+- AGPL-3.0 stops a competitor from hosting a closed fork.
 - The plugin SDK stays under Apache-2.0, so plugins can use any license.
-- Outside contributors sign a contributor license agreement (`CLA.md`), so contributions can also ship under a commercial license.
-- Possible income, all optional: sponsorship, paid support, commercial (non-AGPL) licenses and hosting the Team server for companies that do not want to run it.
+- Outside contributors sign a contributor license agreement (`CLA.md`).
 
 **Go-to-market**
 
@@ -333,4 +332,3 @@ Three phases, each shippable and usable on its own. Design quality is in scope f
 - [ ] Shell: Tauri or Electron?
 - [ ] Which Jira setup is the first target: Cloud or Data Center, with Xray or without?
 - [ ] Which AI providers must the MVP support beyond Claude, OpenAI and OpenRouter?
-- [ ] Which optional income to offer first: sponsorship, paid support or hosted Team servers?
