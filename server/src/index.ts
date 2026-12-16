@@ -1,4 +1,4 @@
-import { randomUUID, timingSafeEqual } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, normalize, resolve, sep } from 'node:path'
 import { serve } from '@hono/node-server'
@@ -7,8 +7,7 @@ import { bodyLimit } from 'hono/body-limit'
 import { NONCE, secureHeaders } from 'hono/secure-headers'
 import { checkPassword, hashPassword, requireAuth, requireRole, sign, type AuthVars, type Role } from './auth.ts'
 import { all, one, run } from './db.ts'
-import * as license from './license.ts'
-import { adminPage, guestForm, shareView } from './pages.ts'
+import { guestForm, shareView } from './pages.ts'
 import { rateLimit } from './ratelimit.ts'
 import { oidcCallback, samlAcs, startSso, type SsoConfig } from './sso.ts'
 
@@ -25,12 +24,6 @@ const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .slice(0, 40) || 'workspace'
-
-function adminToken(c: Context): boolean {
-  const want = process.env.ADMIN_TOKEN
-  const got = (c.req.header('authorization') ?? '').replace(/^Bearer\s+/i, '')
-  return Boolean(want && got.length === want.length && timingSafeEqual(Buffer.from(got), Buffer.from(want)))
-}
 
 const ROLES: Role[] = ['tester', 'lead', 'admin']
 const escHtml = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -70,8 +63,6 @@ app.use('/api/auth/register', authLimit)
 app.use('/api/auth/sso/*', authLimit)
 app.use('/api/guest/*', rateLimit('report', 20, 10 * 60_000))
 app.use('/api/shares/:id/comments/public', rateLimit('comment', 30, 10 * 60_000))
-app.use('/api/license/*', rateLimit('license', 60, 60_000))
-app.use('/api/webhooks/*', rateLimit('webhook', 300, 60_000))
 
 app.get('/health', (c) => c.json({ ok: true }))
 
@@ -322,60 +313,6 @@ app.get('/invite/:code', (c) => {
   return c.html(
     `<p style="font-family:system-ui;padding:40px;max-width:560px;line-height:1.6">You were invited to a Tracewise workspace as <b>${escHtml(inv.email)}</b>.<br/>Open Tracewise → Settings → Team, set the server URL to <code>${escHtml(PUBLIC_URL)}</code>, choose “Create an account or accept an invite”, and paste this code:<br/><br/><code style="font-size:16px">${escHtml(c.req.param('code'))}</code></p>`,
   )
-})
-
-// ---------- Licensing ----------
-
-/** License check-ins are public: accept only the expected string fields. */
-async function checkIn(c: Context): Promise<license.CheckIn | null> {
-  const b = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
-  if (!b || typeof b.key !== 'string' || typeof b.machineId !== 'string' || b.key.length > 4096 || b.machineId.length > 200) return null
-  const opt = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n) : undefined)
-  return { key: b.key, machineId: b.machineId, version: opt(b.version, 40), os: opt(b.os, 120) }
-}
-
-app.post('/api/license/activate', async (c) => {
-  const input = await checkIn(c)
-  if (!input) return c.json({ status: 'unknown', message: 'Malformed request.' }, 400)
-  const r = license.activate(input)
-  return c.json(r, (r.httpStatus ?? (r.status === 'active' ? 200 : 403)) as 200)
-})
-app.post('/api/license/validate', async (c) => {
-  const input = await checkIn(c)
-  if (!input) return c.json({ status: 'unknown', message: 'Malformed request.' }, 400)
-  const r = license.validate(input)
-  return c.json(r, (r.status === 'unknown' ? 404 : 200) as 200)
-})
-app.post('/api/license/deactivate', async (c) => {
-  const input = await checkIn(c)
-  if (!input) return c.json({ status: 'unknown', message: 'Malformed request.' }, 400)
-  return c.json(license.deactivate(input))
-})
-
-app.post('/api/license/issue', async (c) => {
-  if (!adminToken(c)) return c.json({ error: 'Unauthorized' }, 401)
-  const b = await c.req.json<{ email: string; edition: license.Edition; seats?: number; days?: number }>()
-  if (typeof b.email !== 'string' || !['pro', 'team', 'enterprise'].includes(b.edition)) return c.json({ error: 'Give an email and an edition (pro, team or enterprise).' }, 400)
-  const key = await license.issueLicense({ email: b.email, edition: b.edition, seats: b.seats ?? 1, exp: b.days ? Date.now() + b.days * 86_400_000 : null, source: 'admin' })
-  return c.json({ key })
-})
-app.post('/api/license/:id/revoke', (c) => {
-  if (!adminToken(c)) return c.json({ error: 'Unauthorized' }, 401)
-  license.revoke(c.req.param('id'))
-  return c.json({ ok: true })
-})
-app.get('/api/license/stats', (c) => (adminToken(c) ? c.json(license.stats()) : c.json({ error: 'Unauthorized' }, 401)))
-app.get('/admin', (c) => c.html(adminPage(nonce(c))))
-
-app.post('/api/webhooks/paddle', async (c) => {
-  const raw = await c.req.text()
-  if (!license.verifyPaddle(raw, c.req.header('paddle-signature'))) return c.json({ error: 'Bad signature' }, 401)
-  return c.json({ result: await license.handlePaddle(JSON.parse(raw)) })
-})
-app.post('/api/webhooks/lemonsqueezy', async (c) => {
-  const raw = await c.req.text()
-  if (!license.verifyLemon(raw, c.req.header('x-signature'))) return c.json({ error: 'Bad signature' }, 401)
-  return c.json({ result: await license.handleLemon(JSON.parse(raw)) })
 })
 
 // ---------- On-premises update mirror ----------

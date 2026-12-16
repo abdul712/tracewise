@@ -19,8 +19,6 @@ CREATE TABLE IF NOT EXISTS comments (id TEXT PRIMARY KEY, share_id TEXT NOT NULL
 CREATE TABLE IF NOT EXISTS guest_reports (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE, data TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS audit (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL, at INTEGER NOT NULL, data TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS audit_ws ON audit(workspace_id, at);
-CREATE TABLE IF NOT EXISTS licenses (id TEXT PRIMARY KEY, key TEXT UNIQUE NOT NULL, email TEXT NOT NULL, edition TEXT NOT NULL, seats INTEGER NOT NULL, exp INTEGER, status TEXT NOT NULL DEFAULT 'active', source TEXT, order_id TEXT, created_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS activations (license_id TEXT NOT NULL REFERENCES licenses(id) ON DELETE CASCADE, machine_id TEXT NOT NULL, version TEXT, os TEXT, active INTEGER NOT NULL DEFAULT 1, first_seen INTEGER NOT NULL, last_seen INTEGER NOT NULL, PRIMARY KEY (license_id, machine_id));
 `)
 
 export type Row = Record<string, unknown>

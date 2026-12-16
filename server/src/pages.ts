@@ -87,10 +87,3 @@ export function guestForm(slug: string, workspace: string, submitted = false, no
   return page(`Report an issue · ${workspace}`, body, `const b=document.getElementById('browser');if(b)b.value=navigator.userAgent`, nonce)
 }
 
-/** License dashboard: active users, versions and churn. Needs the admin token. */
-export function adminPage(nonce = '') {
-  const body = `<h1>Tracewise licensing</h1><p class="muted">Active machines, versions and churn. Paste the ADMIN_TOKEN to load.</p>
-<div class="card"><input id="t" type="password" placeholder="Admin token"/><div style="margin-top:10px"><button id="go">Load</button></div></div><div id="out"></div>`
-  const script = `document.getElementById('go').onclick=async()=>{const t=document.getElementById('t').value;const r=await fetch('/api/license/stats',{headers:{authorization:'Bearer '+t}});const o=document.getElementById('out');if(!r.ok){o.innerHTML='<p>Wrong token.</p>';return}const d=await r.json();const e=v=>String(v??'').replace(/[&<>"']/g,ch=>'&#'+ch.charCodeAt(0)+';');const tbl=(rows,cols)=>'<table><tr>'+cols.map(c=>'<th>'+e(c)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+cols.map(c=>'<td>'+e(r[c])+'</td>').join('')+'</tr>').join('')+'</table>';o.innerHTML='<h2>Active machines (30 days): '+e(d.activeMachines30d)+'</h2><h2>Churn (30 days): '+e(d.churned30d)+'</h2><h2>Licenses</h2>'+tbl(d.licenses,['edition','status','count'])+'<h2>Versions</h2>'+tbl(d.versions,['version','count'])+'<h2>Operating systems</h2>'+tbl(d.os,['os','count'])+'<h2>Recent</h2>'+tbl(d.recent.map(x=>({...x,exp:x.exp?new Date(x.exp).toISOString().slice(0,10):'perpetual',created_at:new Date(x.created_at).toISOString().slice(0,10)})),['email','edition','seats','status','source','exp','created_at'])}`
-  return page('Tracewise licensing', body, script, nonce)
-}

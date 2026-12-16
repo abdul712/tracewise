@@ -2,8 +2,8 @@
   "name": "tracewise-team-server",
   "version": "0.2.0",
   "private": true,
-  "description": "Self-hosted Tracewise Team server: workspaces, roles, SSO, shared sessions, guest portal, audit log, licensing and update mirror.",
-  "license": "Apache-2.0",
+  "description": "Self-hosted Tracewise Team server: workspaces, roles, SSO, shared sessions, guest portal, audit log and update mirror.",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "engines": {
     "node": ">=22.13"
@@ -11,20 +11,16 @@
   "scripts": {
     "start": "node --experimental-strip-types --no-warnings src/index.ts",
     "dev": "node --watch --experimental-strip-types --no-warnings src/index.ts",
-    "keygen": "node --experimental-strip-types --no-warnings scripts/keygen.ts",
-    "issue": "node --experimental-strip-types --no-warnings scripts/issue.ts",
     "test": "node --experimental-strip-types --no-warnings --test test/*.test.ts"
   },
   "dependencies": {
     "@hono/node-server": "2.1.6",
     "@node-saml/node-saml": "5.1.0",
     "hono": "4.13.16",
-    "jose": "6.2.12",
-    "nodemailer": "10.6.7"
+    "jose": "6.2.12"
   },
   "devDependencies": {
     "@types/node": "22.20.5",
-    "@types/nodemailer": "8.0.2",
     "typescript": "5.9.3"
   }
 }

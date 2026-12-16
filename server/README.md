@@ -1,6 +1,6 @@
 # Tracewise Team server
 
-A small, self-hosted service that the desktop app connects to for Team and Enterprise features:
+A small, self-hosted service that the desktop app connects to for team features. It is free and open source, like the app:
 
 - Workspaces, members and roles (tester, lead, admin), with email invites.
 - Email and password accounts, plus single sign-on through OIDC or SAML.
@@ -8,7 +8,6 @@ A small, self-hosted service that the desktop app connects to for Team and Enter
 - Session sharing with a public viewer and debrief comments on steps.
 - A guest reporting portal at `/guest/<workspace>` (no install, no account).
 - The audit log collected from every signed-in app.
-- Licensing: activation, validation and deactivation, a stats dashboard at `/admin`, and Paddle and Lemon Squeezy webhooks that issue keys.
 - An on-premises update mirror at `/updates/`.
 
 It is one Node.js process with an embedded SQLite database. It needs Node 22.13 or later.
@@ -42,12 +41,6 @@ Put it behind HTTPS (a reverse proxy or a load balancer). The first person to cr
 | `DATABASE_PATH` | SQLite file (default `./data/tracewise.db`) |
 | `ALLOW_SIGNUP` | `true` lets new users create more workspaces |
 | `UPDATES_DIR` | Folder served at `/updates/`, for the enterprise update mirror |
-| `ADMIN_TOKEN` | Bearer token for `/admin`, issuing licenses and revoking them |
-| `LICENSE_PRIVATE_KEY` or `LICENSE_PRIVATE_KEY_FILE` | Ed25519 private key that signs license keys |
-| `MACHINES_PER_SEAT` | Activation limit per seat (default 3 devices) |
-| `PADDLE_WEBHOOK_SECRET` / `LEMONSQUEEZY_WEBHOOK_SECRET` | Payment webhook signing secrets |
-| `PRODUCT_MAP` | JSON that maps product or variant names to editions, e.g. `{"Tracewise Team":"team"}` |
-| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | Emails new license keys to buyers |
 
 ## Single sign-on
 
@@ -69,26 +62,6 @@ Register these values with your identity provider:
 - **SAML ACS URL:** `<PUBLIC_URL>/api/auth/saml/acs`
 
 People then choose **Settings → Team → Sign in with SSO** in the app. The browser returns to the app through a `tracewise://auth` link. The server provisions users on first sign-in with the tester role, and it only redirects tokens back to the app.
-
-## Licensing
-
-1. Create the signing keys once:
-
-   ```bash
-   npm run keygen   # writes license-private.pem (keep it secret) and license-public.pem
-   ```
-
-2. Run the server with `LICENSE_PRIVATE_KEY_FILE=license-private.pem`.
-3. Build the desktop app with `MAIN_VITE_LICENSE_PUBLIC_KEY="$(cat license-public.pem)"` and `MAIN_VITE_LICENSE_SERVER=<PUBLIC_URL>`.
-4. Point Paddle or Lemon Squeezy webhooks at `<PUBLIC_URL>/api/webhooks/paddle` or `/api/webhooks/lemonsqueezy`. For Paddle, pass `custom_data.email` (and optionally `custom_data.edition`) at checkout.
-
-To issue a key by hand:
-
-```bash
-npm run issue -- buyer@acme.com team 5 365
-```
-
-Keys look like `TW1.<payload>.<signature>`, and the app verifies them offline. The app checks in at each launch with the key, an anonymous machine id, the version and the OS. After 7 days without a check-in it switches to read-only mode. A revoked key, for example after a refund, stops working at the next check-in.
 
 ## Update mirror
 
