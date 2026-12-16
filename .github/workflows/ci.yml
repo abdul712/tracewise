@@ -1,8 +1,15 @@
 name: CI
 
-# Manual only (Actions tab → Run workflow) to avoid GitHub Actions costs while the repository is private.
+# Runs on every pull request and on main. Make the "app" and "server" jobs required checks for main.
 on:
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read

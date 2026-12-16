@@ -25,6 +25,15 @@ You sign one time only.
 
 Every feature is in this repository. There is one build.
 
+## How changes reach `main`
+
+Nobody pushes to `main` directly. Every change, including the maintainers', goes through a pull request:
+
+1. Fork the repository and create a branch in your fork.
+2. Open a pull request against `main`.
+3. CI must pass, the CLA must be signed, and a maintainer must approve the change.
+4. A maintainer merges it (squash merge).
+
 ## Before you open a pull request
 
 1. Run `npm run typecheck`.

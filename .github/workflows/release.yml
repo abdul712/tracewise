@@ -2,8 +2,10 @@ name: Release
 
 # Push a tag like v0.2.0 (stable) or v0.2.0-beta.1 (beta channel) to build signed
 # installers and publish them to GitHub Releases, which feeds auto-update.
-# Manual only (Actions tab → Run workflow) to avoid GitHub Actions costs while the repository is private.
+# Only maintainers can push tags, so contributors cannot publish a release.
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
