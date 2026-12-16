@@ -94,7 +94,7 @@ describe('CLA check', () => {
     const claude: Commit = { author: null, commit: { author: { name: 'Claude', email: 'noreply@anthropic.com' } } }
     const { github, state } = fakeGitHub({
       prAuthor: alice,
-      commits: [commitBy('alice', 101), commitBy('abdul712', 1), commitBy('dependabot[bot]', 2), claude],
+      commits: [commitBy('alice', 101), commitBy('abdul712', 1), commitBy('dependabot[bot]', 2), commitBy('claude', 3), claude],
       signed: [{ name: 'alice', id: 101 }],
     })
     await run({ github, context: prOpened, core })

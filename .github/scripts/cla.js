@@ -13,8 +13,8 @@ const BRANCH = 'cla-signatures'
 const FILE = 'signatures/cla.json'
 const STATUS_CONTEXT = 'CLA'
 const MARKER = '<!-- tracewise-cla -->'
-/** Logins that never need to sign: the maintainer and bots. */
-const ALLOWLIST = ['abdul712']
+/** Logins that never need to sign: the maintainer, the maintainer's coding agent and bots. */
+const ALLOWLIST = ['abdul712', 'claude']
 /** Commit author names (without a linked GitHub account) that never need to sign. */
 const ALLOWED_NAMES = ['Claude']
 
