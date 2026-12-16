@@ -13,11 +13,16 @@ function fakeGitHub(opts: { prAuthor: { login: string; id: number }; commits: Co
     statuses: [] as { state: string; description: string; context: string }[],
     comments: [] as { id: number; body: string; user: { login: string } }[],
     writes: 0,
+    listedHeads: [] as string[],
   }
   const rest = {
     pulls: {
       get: async () => ({ data: { user: opts.prAuthor, head: { sha: 'headsha' } } }),
       listCommits: 'listCommits',
+      list: async (p: { head: string }) => {
+        state.listedHeads.push(p.head)
+        return { data: [{ number: 7, head: { sha: 'forksha' } }] }
+      },
     },
     repos: {
       getContent: async () => {
@@ -119,5 +124,28 @@ describe('CLA check', () => {
     await run({ github, context: { ...prOpened, payload: { action: 'closed', pull_request: { number: 7 } } }, core })
     expect(state.statuses).toHaveLength(0)
     expect(state.comments).toHaveLength(0)
+  })
+
+  it('runs for a pull request in this repository through workflow_run', async () => {
+    const { github, state } = fakeGitHub({ prAuthor: alice, commits: [commitBy('alice', 101)] })
+    const context = { eventName: 'workflow_run', repo, payload: { workflow_run: { event: 'pull_request', pull_requests: [{ number: 7 }], head_branch: 'feature', head_sha: 'headsha', head_repository: { owner: { login: 'abdul712' } } } } }
+    await run({ github, context, core })
+    expect(state.statuses.at(-1)).toMatchObject({ context: 'CLA', state: 'failure' })
+    expect(state.listedHeads).toEqual([])
+  })
+
+  it('finds a fork pull request by its head branch when workflow_run has no pull_requests', async () => {
+    const { github, state } = fakeGitHub({ prAuthor: alice, commits: [commitBy('alice', 101)], signed: [{ name: 'alice', id: 101 }] })
+    const context = { eventName: 'workflow_run', repo, payload: { workflow_run: { event: 'pull_request', pull_requests: [], head_branch: 'fix-typo', head_sha: 'forksha', head_repository: { owner: { login: 'alice' } } } } }
+    await run({ github, context, core })
+    expect(state.listedHeads).toEqual(['alice:fix-typo'])
+    expect(state.statuses.at(-1)).toMatchObject({ state: 'success' })
+  })
+
+  it('ignores workflow_run events that did not come from a pull request', async () => {
+    const { github, state } = fakeGitHub({ prAuthor: alice, commits: [] })
+    const context = { eventName: 'workflow_run', repo, payload: { workflow_run: { event: 'push', pull_requests: [] } } }
+    await run({ github, context, core })
+    expect(state.statuses).toHaveLength(0)
   })
 })
