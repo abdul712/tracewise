@@ -1,16 +1,11 @@
 name: CI
 
-# The public repository builds the Community edition. The Pro package (pro/) is private
-# and has its own CI.
 # Manual only (Actions tab → Run workflow) to avoid GitHub Actions costs while the repository is private.
 on:
   workflow_dispatch:
 
 permissions:
   contents: read
-
-env:
-  TRACEWISE_BUILD: community
 
 jobs:
   app:
@@ -25,8 +20,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - name: No paid code in the Community bundle
-        run: |
-          if grep -rlE 'XrayConnector|class ScreenDriver|class VideoCapture|generateCypress|reportDocx' out/; then
-            echo 'Paid code found in the Community build' && exit 1
-          fi
+  server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npx tsc --noEmit -p tsconfig.json
+      - run: npm test

@@ -21,7 +21,7 @@ export function EnterpriseSection() {
 
   return (
     <>
-      <Section title="Network" description="Route every outbound call (AI, trackers, updates, licensing) and recorded browsers through a proxy.">
+      <Section title="Network" description="Route every outbound call (AI, trackers, updates, team server) and recorded browsers through a proxy.">
         <Card className="divide-y divide-line">
           <Row label="Proxy" hint="http://proxy.acme.com:8080">
             {locked('proxy')}

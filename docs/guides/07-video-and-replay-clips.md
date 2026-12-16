@@ -29,5 +29,3 @@ The timeline under the video shows steps, failures and network errors as markers
 - To attach a clip to a defect, select it in the defect composer. See [Draft and file defects](guide:defects).
 
 > **Note:** The first time you record video, Tracewise downloads a small video encoder (ffmpeg). This needs an internet connection once.
-
-Video and instant replay are part of Tracewise Pro.

@@ -53,5 +53,3 @@ Set **Delete sessions after** a number of days. Old sessions, screenshots and vi
 | **Update server** | Your own update mirror, for computers without internet access to the public server |
 | **Offline update package** | Click **Install from file** to install an update file you received |
 | **Release channel** | Stable or beta (in [Settings → Updates & about](#/settings/about)) |
-
-The admin policy, audit log and on-premises updates are part of Tracewise Enterprise.

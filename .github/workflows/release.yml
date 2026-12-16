@@ -1,8 +1,7 @@
 name: Release
 
 # Push a tag like v0.2.0 (stable) or v0.2.0-beta.1 (beta channel) to build signed
-# Community installers and publish them to GitHub Releases, which feeds auto-update.
-# Pro installers are built by the private pro repository.
+# installers and publish them to GitHub Releases, which feeds auto-update.
 # Manual only (Actions tab → Run workflow) to avoid GitHub Actions costs while the repository is private.
 on:
   workflow_dispatch:
@@ -27,7 +26,6 @@ jobs:
       - name: Build and publish
         run: npx electron-vite build && npx electron-builder --publish always
         env:
-          TRACEWISE_BUILD: community
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MAIN_VITE_APTABASE_KEY: ${{ secrets.APTABASE_KEY }}
           # Windows signing: Azure Trusted Signing (preferred) or a certificate.

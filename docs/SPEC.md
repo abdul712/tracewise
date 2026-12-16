@@ -15,7 +15,7 @@ Tracewise is a premium desktop app that turns one manual testing session into ev
 - Automation engineers who want recorded flows as clean Playwright code
 - Agencies and freelancers who test client apps and report into many trackers
 
-**Positioning.** An open-core product: the core app is free and open source on GitHub, and teams pay for collaboration, reporting and enterprise controls. No extension, no code changes to the app under test, every artifact from one session, and any AI model the user prefers. It must look and feel like a premium product, not an internal utility.
+**Positioning.** A fully free, open-source product on GitHub: every feature, including collaboration, reporting and enterprise controls, is in the one app. No extension, no code changes to the app under test, every artifact from one session, and any AI model the user prefers. It must look and feel like a premium product, not an internal utility.
 
 ## Architecture decision
 
@@ -95,7 +95,7 @@ Features by module, with the phase each ships in (see Roadmap).
 | Capture | Synchronized video with console and network timeline | v2 |
 | Capture | Instant replay buffer (last N minutes, no reproduction needed) | v2 |
 | Capture | Voice notes with transcription | v2 |
-| Capture | Voice and typed commands that act in the page and record the steps, with free local speech-to-text (Community); voice agent, hands-free and realtime speech-to-speech (Pro) | v3 |
+| Capture | Voice and typed commands that act in the page and record the steps, with free local speech-to-text; voice agent, hands-free and realtime speech-to-speech | v3 |
 | Capture | Screen mode for desktop or mobile apps (OCR-based steps) | v3 |
 | Capture | Pause, resume, continue session; domain allowlist for auto-record | MVP |
 | Capture | Custom metadata (app version, tenant, feature flags) | v2 |
@@ -200,7 +200,7 @@ Everything a team would want to tune has a setting, but defaults work out of the
 - **Script output.** Language (TypeScript or JavaScript), locator preference order, page-object style, naming conventions, folder layout.
 - **Hotkeys and recorder layout.** All shortcuts can be remapped. The recorder bar can be docked, floating or minimal.
 - **Look and feel.** Themes, accent color, density (comfortable or compact), font size.
-- **Roles and permissions** (team edition). Tester, lead, admin; who can file defects, edit templates or manage keys.
+- **Roles and permissions** (team workspaces). Tester, lead, admin; who can file defects, edit templates or manage keys.
 - **Import and export settings** as JSON so a whole team can share one setup.
 
 ## Security, privacy and enterprise
@@ -219,11 +219,11 @@ Data stays local by default; anything that leaves the machine is redacted first 
 - **Signed builds** with automatic updates; an offline update package for locked-down networks.
 - **Compliance-ready logging.** Who exported what and where, useful for SOC 2 or ISO 27001 audits.
 
-## Distribution, updates and licensing
+## Distribution and updates
 
-Tracewise ships from one codebase as a free, open-source Community edition and paid Pro, Team and Enterprise editions. Paid modules live in a private repository and are unlocked by a license key.
+Tracewise ships as one free, open-source build with every feature. There are no editions, license keys or trials.
 
-### Shared by both editions
+### Release process
 
 - **Installer.** Per-user .exe built with NSIS that needs no admin rights. Also an MSI for IT deployment through Intune or Group Policy, and a portable .exe as a fallback for locked-down machines.
 - **Code signing.** Every build is signed, through Microsoft's cloud signing service or a code-signing certificate, so Windows SmartScreen and antivirus tools don't flag it. If a macOS build ships, it is signed and notarized.
@@ -235,53 +235,37 @@ Tracewise ships from one codebase as a free, open-source Community edition and p
   - In-app release notes after each update
 - **Crash reporting.** Sentry, with stack traces only and no test data.
 
-## Business model: open-core
+## Business model: free and open source
 
-The core recorder is free under AGPL-3.0, so testers adopt it bottom-up; companies pay for professional, team and enterprise features. There are two builds: the public Community build, and the Pro build (Community plus the private `pro/` package), which a license key unlocks for Pro, Team or Enterprise. Prices below are the launch prices; `PLANS` in `src/shared/editions.ts` and `website/pricing.html` hold the same values.
-
-| Edition | Price | For | Includes |
-| --- | --- | --- | --- |
-| Community | Free, open source | Individual testers, freelancers, small teams | Recorder and step capture; console and network logs; failure detection; annotation; AI defect drafts with the user's own key (any provider, including local models); filing to Jira, GitHub Issues and Linear; manual test cases; execution report (PDF or HTML); basic Playwright export; plugin SDK |
-| Pro | $99 per user per year, or $299 once for a lifetime license | Professional testers | Community features, plus video and instant replay, voice notes, the voice agent, hands-free and realtime voice, duplicate detection, page objects and replay verification, all export formats, pushing to Xray, Zephyr and TestRail, priority email support |
-| Team | $199 per user per year | QA teams | Pro features, plus shared workspaces, templates and prompts; dashboards and coverage; two-way tracker sync; Slack and Teams alerts; roles; cloud session sharing and guest portal |
-| Enterprise | Custom annual contract | Large organizations | Team features, plus single sign-on (SAML, OIDC, Active Directory), audit log, admin policy lock, on-premises update server, self-healing scripts, fix verification, SLA |
+Everything is free under AGPL-3.0: the app, every feature and the self-hosted Team server. With AI tools anyone can build a recorder like this, so the product competes on being complete, polished and free, not on a paywall. The project can still earn from optional services.
 
 **Ground rules**
 
-- The Community edition is fully usable on its own, offline, with the user's own AI key; it is not a crippled trial.
-- Features never move from free to paid once released.
-- Paid modules are in a private repository (`pro/`) under a commercial license and EULA. The public repository builds without them; core code reaches them only through the `ProExtension` contract in `src/main/pro.ts`.
-- AGPL-3.0 stops a competitor from hosting a closed fork. Companies that cannot accept the AGPL can buy a commercial license.
+- One build with every feature. No paid editions, license keys, trials, seat limits or upgrade prompts.
+- The app works fully offline with the user's own AI key or a local model.
+- AGPL-3.0 stops a competitor from hosting a closed fork. Companies that cannot accept the AGPL can ask for a commercial license.
 - The plugin SDK stays under Apache-2.0, so plugins can use any license.
-- Outside contributors sign a contributor license agreement (`CLA.md`), so paid editions can include community contributions.
-- A paid seat is one named person on up to 3 devices. Refunds are available for 14 days after a purchase. A lifetime license includes updates for its major version.
+- Outside contributors sign a contributor license agreement (`CLA.md`), so contributions can also ship under a commercial license.
+- Possible income, all optional: sponsorship, paid support, commercial (non-AGPL) licenses and hosting the Team server for companies that do not want to run it.
 
 **Go-to-market**
 
 - Launch on GitHub with a polished README, demo video and one-click installers.
 - Seed testing communities: Ministry of Testing, r/QualityAssurance, LinkedIn QA groups, Product Hunt.
 - Publish tutorials (for example, "manual test to Playwright in 5 minutes").
-- Grow from free to Team through in-app "invite your team" and shared reports that show the Tracewise name.
+- Grow from one tester to a team through in-app "invite your team" and shared reports that show the Tracewise name.
 
 **Business risks**
 
-- **Forks reselling the core.** *Mitigation:* keep differentiated features in paid modules; trademark the name.
-- **Support load from free users.** *Mitigation:* GitHub Discussions for community support; private support only for paid plans.
+- **Forks reselling the product.** *Mitigation:* the AGPL requires forks to share their changes; trademark the name.
+- **Support load from free users.** *Mitigation:* GitHub Discussions for community support; paid support only on request.
 
-### Licensing for paid editions
+### Operations
 
 | Area | Approach |
 | --- | --- |
-| Access | A license key is entered at first launch. An optional account sign-in syncs settings across devices. |
-| Licensing service | A hosted service such as Keygen, Cryptlex or LicenseSpring. Or self-hosted: the server signs licenses with a private key and the app verifies them offline with the embedded public key. |
-| Payments | Paddle or Lemon Squeezy handle checkout, tax and invoices, and issue keys automatically through a webhook. |
-| Plans | Community needs no key. Pro, Team and Enterprise keys unlock the paid modules, as listed under Business model. |
-| Activation rules | Each key is bound to 3 machines per seat (`MACHINES_PER_SEAT` on the license server). Users can deactivate a machine to move to a new laptop. |
-| Validation | Checks the license online at each launch. Allows a 7-day offline grace period, then switches to read-only mode. |
-| Trials and expiry | A 14-day Pro trial with no card needed. Subscription expiry and renewal reminders. Remote revocation for refunds or abuse. |
-| Usage tracking | License check-in sends the key, an anonymous machine ID, app version and operating system. A dashboard shows active users, versions and churn. |
 | Analytics | Opt-in only, through Aptabase or PostHog. Anonymous feature counts. A telemetry toggle in Settings and a GDPR-ready privacy notice. |
-| Update hosting | Community: GitHub Releases. Pro: https://downloads.tracewise.app/pro (`MAIN_VITE_UPDATE_URL` overrides). Enterprise customers can mirror updates to their own server. |
+| Update hosting | GitHub Releases (`MAIN_VITE_UPDATE_URL` overrides). Companies can mirror updates to their own server with the Team server's update mirror. |
 | Support | In-app feedback and bug reporting, with an optional diagnostics bundle the user reviews before sending. |
 
 ## Competitive differentiation
@@ -316,7 +300,7 @@ Three phases, each shippable and usable on its own. Design quality is in scope f
 - AI defect draft, annotation editor, Jira filing with attachments
 - Manual test cases, execution report as PDF or HTML, and a basic Playwright script
 - Choose between at least three AI providers (Claude, OpenAI, OpenRouter), with per-task model picks
-- Community edition launch: public GitHub repo under AGPL-3.0, signed installers, auto-updates from GitHub Releases, opt-in analytics
+- Public launch: GitHub repo under AGPL-3.0, signed installers, auto-updates from GitHub Releases, opt-in analytics
 
 **v2: complete testing workflow**
 
@@ -324,7 +308,7 @@ Three phases, each shippable and usable on its own. Design quality is in scope f
 - Duplicate detection, templates, two-way sync, more trackers and test-management tools
 - Page objects, data parameterization, replay verification, pull requests to Bitbucket or GitHub
 - Dashboards, Slack and Teams notifications, Word, Excel and CSV export, cost meter
-- Paid editions: license keys, Pro and Team plans, payments and trials, private repository for paid modules
+- All features free and open source in one build, including the Team server
 
 **v3: platform**
 
@@ -347,7 +331,6 @@ Three phases, each shippable and usable on its own. Design quality is in scope f
 
 - [ ] Name chosen: Tracewise. Check the domain, GitHub organization and trademark are free.
 - [ ] Shell: Tauri or Electron?
-- [ ] Licensing service for the Commercial edition: Keygen (hosted) or self-hosted signed licenses?
 - [ ] Which Jira setup is the first target: Cloud or Data Center, with Xray or without?
 - [ ] Which AI providers must the MVP support beyond Claude, OpenAI and OpenRouter?
-- [ ] Pricing for the Pro and Team plans, and session limits on the Free plan?
+- [ ] Which optional income to offer first: sponsorship, paid support or hosted Team servers?

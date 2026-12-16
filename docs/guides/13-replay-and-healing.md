@@ -37,4 +37,4 @@ Healed steps are marked. Click **Accept fixes** to save the new locators in the 
 
 To change healing and the number of attempts, go to [Settings → Scripts & replay](#/settings/script), under **Replay**.
 
-> **Note:** Replay needs a browser-mode or embedded session. Replay is part of Tracewise Pro, and AI healing is part of Enterprise.
+> **Note:** Replay needs a browser-mode or embedded session.

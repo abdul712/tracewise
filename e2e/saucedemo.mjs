@@ -1,7 +1,7 @@
 // End-to-end test against https://www.saucedemo.com.
 // Records real sessions through the app, then verifies codegen (by running the generated
 // Playwright project), replay, healing, detection, suites, exports, REST API, CLI and MCP.
-// Run from the repository root: npm run test:sauce  (Pro build)   (SHOTS_DIR=… keeps screenshots)
+// Run from the repository root: npm run test:sauce   (SHOTS_DIR=… keeps screenshots)
 import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'

@@ -11,9 +11,9 @@ Turn it on in **Settings → API, CLI & plugins**. It listens on `127.0.0.1` onl
 | GET | `/api/v1/sessions/:id` | Session, steps, events, defects and runs |
 | GET | `/api/v1/sessions/:id/script?framework=playwright-ts&project=1` | Generated test (or the full project) |
 | GET | `/api/v1/sessions/:id/report?format=pdf\|html\|docx\|xlsx\|csv` | Report file |
-| POST | `/api/v1/sessions/:id/replay` | Replay run (`{ attempts }`). Pro |
+| POST | `/api/v1/sessions/:id/replay` | Replay run (`{ attempts }`) |
 | GET | `/api/v1/defects`, `/runs`, `/runs/:id`, `/suites` | Lists |
-| POST | `/api/v1/suites/:id/run` | Suite run. Pro |
+| POST | `/api/v1/suites/:id/run` | Suite run |
 | POST | `/api/v1/search` | Natural-language search (`{ query }`) |
 | GET | `/api/v1/events` | Server-sent events for every domain event |
 
@@ -37,8 +37,6 @@ Tracewise --cli search "which sessions hit a 500?"
 When the desktop app is open, the CLI talks to it through the local API, so turn the API on. On machines without a keychain (CI runners), pass the token as `TRACEWISE_API_TOKEN`. Otherwise it runs on its own without a window.
 
 ## MCP server
-
-In the Community build, `suite`, `replay`, Cypress and Selenium (and the `replay_session` and `run_suite` MCP tools) return a "part of Tracewise Pro" error.
 
 `Tracewise --mcp` speaks the Model Context Protocol on stdio. The tools are `list_sessions`, `get_session`, `list_defects`, `get_script`, `search_sessions`, `replay_session`, `list_suites`, `run_suite` and `get_report`. **Settings → API, CLI & plugins** shows the exact client configuration for your machine.
 

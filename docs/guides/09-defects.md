@@ -36,8 +36,6 @@ The defect gets the issue key and a link. It shows on the **Defects** screen.
 
 > **Tip:** If your tracker needs extra fields, or you want the same layout every time, create a [defect template](guide:templates).
 
-Jira, GitHub and Linear work in every edition. The other trackers and duplicate detection are part of Pro.
-
 ## Without a tracker
 
 Copy the defect as Markdown, or export it with the session report.

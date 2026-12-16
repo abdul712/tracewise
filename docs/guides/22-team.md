@@ -43,4 +43,4 @@ Under **Shared configuration**:
 
 The team server has a guest portal where people outside QA (for example support staff) report problems with screenshots. Reports show on the **Defects** screen under **Guest reporting portal**. A tester checks each report and turns it into a defect.
 
-> **Note:** The team server comes with Tracewise Team. Your IT team runs it with Docker. Team workspaces are part of Tracewise Team, and single sign-on is part of Enterprise.
+> **Note:** The team server is free and open source, in the `server/` folder of the Tracewise repository. Your IT team runs it with Docker.

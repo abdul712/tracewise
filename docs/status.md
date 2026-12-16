@@ -11,11 +11,11 @@ How every item in the [product spec](SPEC.md) maps to the code. **Verified** mea
 | Synchronised video with console and network timeline | Verified (video stored) | `recorder/video.ts`, `session/VideoPanel.tsx` |
 | Instant replay buffer (last N minutes) | Verified | `VideoCapture.clip`, `saveInstantReplay` |
 | Voice notes with transcription | Built (local speech model, or a speech-to-text key) | `RecorderBar.tsx`, `lib/speech.ts`, `gateway.transcribe` |
-| Voice and typed commands (Community): grammar, real input in the page, recorded as steps | Verified (`e2e/voice.mjs`: browser and embedded, spoken through a fake microphone) | `shared/voice.ts`, `recorder/commands.ts`, `capture.js` (`__twFind`) |
+| Voice and typed commands: grammar, real input in the page, recorded as steps | Verified (`e2e/voice.mjs`: browser and embedded, spoken through a fake microphone) | `shared/voice.ts`, `recorder/commands.ts`, `capture.js` (`__twFind`) |
 | Local speech-to-text: Moonshine and Whisper with Transformers.js, downloaded once, offline | Verified (Moonshine Tiny in `e2e/voice.mjs`) | `main/speech.ts`, `lib/speech.worker.ts` |
-| Voice agent (Pro): free-form requests planned by the Voice agent model | Built (unit tests with a mocked model; not run against a live model) | `pro/main/voice/agent.ts` |
-| Hands-free voice (Pro) | Verified (`e2e/voice.mjs`) | `lib/speech.ts` (`PhraseListener`) |
-| Realtime voice (Pro): OpenAI Realtime, Gemini Live, Phonic with the tester's key | Built (protocol unit tests against a fake socket; not run against the live services) | `pro/main/voice/realtime.ts` |
+| Voice agent: free-form requests planned by the Voice agent model | Built (unit tests with a mocked model; not run against a live model) | `extension/voice/agent.ts` |
+| Hands-free voice | Verified (`e2e/voice.mjs`) | `lib/speech.ts` (`PhraseListener`) |
+| Realtime voice: OpenAI Realtime, Gemini Live, Phonic with the tester's key | Built (protocol unit tests against a fake socket; not run against the live services) | `extension/voice/realtime.ts` |
 | Screen mode for desktop or mobile apps (OCR steps) | Built (needs Screen Recording and Accessibility permission) | `drivers/screen.ts`, `screens/ScreenCapture.tsx` |
 | Embedded mode (WebView) | Verified | `drivers/embedded.ts` |
 | Pause, resume; domain allowlist | Verified (unit) | `core.ts`, `hostAllowed` |
@@ -78,7 +78,7 @@ How every item in the [product spec](SPEC.md) maps to the code. **Verified** mea
 | --- | --- | --- |
 | Dashboards: pass rate, defect density, coverage per story and tester | Verified (API) | `Reports.tsx`, `sessions.dashboard` |
 | Regression suite that grows from passed sessions | Verified | `Suites.tsx`, `runs.ts` |
-| Shareable session links and guest reporting portal | Verified (server tests) | `pro/server/` |
+| Shareable session links and guest reporting portal | Verified (server tests) | `server/` |
 | Slack, Teams and email notifications | Built | `notify.ts`, `integrations/messaging.ts` |
 | Observability links (Sentry, Datadog, New Relic) by time and trace id | Built | `integrations/observability.ts` |
 
@@ -101,23 +101,19 @@ How every item in the [product spec](SPEC.md) maps to the code. **Verified** mea
 | Plugin SDK (hooks, exporters, connectors) | Built (example plugin) | `plugins.ts`, `sdk/` |
 | Webhooks and REST API | Verified (REST) | `api-server.ts`, `webhooks.ts` |
 | CLI and MCP server | Verified | `headless.ts` |
-| SSO (OIDC, SAML) | Built (redirect allowlist tested) | `pro/server/src/sso.ts` |
+| SSO (OIDC, SAML) | Built (redirect allowlist tested) | `server/src/sso.ts` |
 | Audit log; admin policy lock; proxy and custom certificates; retention and secure delete | Built | `audit.ts`, `policy.ts`, `network.ts`, `retention.ts` |
 | Signed builds, auto-update, staged rollout, minimum version, release notes, offline package, update mirror | Built | `updater.ts`, `electron-builder.yml`, server `/updates` |
 | Crash reporting (opt-in), analytics (opt-in), feedback with diagnostics | Built | `crash.ts`, `analytics.ts`, `diagnostics.ts` |
 
-## Editions and licensing
+## Open source
 
 | Item | Status | Where |
 | --- | --- | --- |
-| Community, Pro, Team, Enterprise feature gates | Built | `@shared/editions`, `Gate.tsx` |
-| Signed license keys, offline verification, 7-day grace, read-only mode | Built | `license.ts` |
-| Activation limits (3 devices per seat), deactivation, remote revocation, usage check-in, dashboard | Verified (server tests) | `pro/server/src/license.ts`, `/admin` |
-| 14-day Pro trial | Built | `license.startTrial` |
-| Paddle and Lemon Squeezy webhooks issue keys | Verified (server tests) | `pro/server/src/license.ts` |
-| Roles and permissions | Verified (server tests) | `pro/main/team.ts`, server |
-| Open-core split: Community build (AGPL) without paid code, Pro build with `pro/` | Verified (both typechecks, Community smoke 24/24 with edition checks, Pro smoke, saucedemo run on Pro, bundle scan in CI) | `src/main/pro.ts`, `pro/main/index.ts`, `electron.vite.config.ts` |
-| Pricing, lifetime licenses, 14-day refunds, website | Built (`tests/website.test.ts` keeps prices in step) | `PLANS` in `@shared/editions`, `website/` |
+| One build with every feature: no editions, license keys, trials or upgrade prompts | Verified (typecheck, unit tests, smoke test checks that no plan prompt or license API remains) | `src/main/features.ts`, `src/main/extension/` |
+| Roles and permissions | Verified (server tests) | `extension/team.ts`, server |
+| Free, open-source Team server | Verified (server tests) | `server/` |
+| Website: free pricing page, license and privacy | Built (`tests/website.test.ts` checks links and that no paid plans remain) | `website/` |
 | CLA for outside contributions | Built (needs legal review) | `CLA.md`, `.github/workflows/cla.yml` |
 
 ## Usability
@@ -131,6 +127,5 @@ How every item in the [product spec](SPEC.md) maps to the code. **Verified** mea
 
 ## Not in this repository
 
-- Paid modules: they are in `pro/`, a private repository that the public `.gitignore` excludes. Moved there: video and ffmpeg, screen mode, replay, runs and suites, two-way sync, notifications, the team client, test management, repos and PRs, docs publishing, messaging, observability, five trackers, Word and Excel, email, Cypress and Selenium, and the Team server.
-- Hosted cloud services. The team server is self-hosted, and you deploy it with `pro/server/Dockerfile`.
-- Legal review of the AGPL switch, the CLA, the EULA and the website policies (spec, "Open questions").
+- Hosted cloud services. The team server is self-hosted, and you deploy it with `server/Dockerfile`.
+- Legal review of the AGPL switch, the CLA and the website policies (spec, "Open questions").

@@ -39,8 +39,6 @@ Click **Reports** in the sidebar. You see:
 - **Replay health** (passed, flaky and failed replays);
 - **Coverage by story** and **By tester**.
 
-> **Note:** Email reports are part of Pro. Dashboards, report branding and publishing to documentation tools are part of Team.
-
 ## Search across sessions
 
 On the **Sessions** screen, use **Ask across sessions** to ask a question in plain language, for example "which sessions hit a 500 on checkout?". This needs an AI model.

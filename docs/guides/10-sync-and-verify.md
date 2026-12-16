@@ -32,7 +32,7 @@ With **Comment the result on the issue** on, the result is added as a comment in
 
 In [Settings → Scripts & replay](#/settings/script), under **Tracker sync and fix verification**, turn on **Verify fixes when an issue is resolved**. Tracewise then verifies each fix when the status sync sees the issue move to Resolved or Done.
 
-> **Note:** Fix verification needs a browser-mode session. Two-way status sync is part of Tracewise Team, and fix verification is part of Enterprise.
+> **Note:** Fix verification needs a browser-mode session.
 
 ## Guest reports
 
