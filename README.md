@@ -17,7 +17,7 @@ defects with evidence filed in your tracker, and runnable Playwright, Cypress or
 [![MCP server](https://img.shields.io/badge/MCP-server-8a5cf6.svg)](docs/platform.md)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
 
-[Features](#features) · [Screenshots](#screenshots) · [Download](#download) · [Build from source](#build-from-source) · [Documentation](#documentation) · [Contributing](#contributing)
+[Website](https://abdul712.github.io/tracewise/) · [Features](#features) · [Screenshots](#screenshots) · [Download](#download) · [Build from source](#build-from-source) · [Documentation](#documentation) · [Contributing](#contributing)
 
 <a href="https://github.com/abdul712/tracewise/releases/latest"><img src="https://img.shields.io/badge/Download-5b6cf7?style=for-the-badge&logo=github&logoColor=white" alt="Download" /></a>
 <a href="docs/guides/01-quick-start.md"><img src="https://img.shields.io/badge/Get%20started-4f8cf5?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Get started" /></a>

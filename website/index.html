@@ -3,27 +3,102 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tracewise</title>
-<meta name="description" content="Record a manual test session and get test cases, defect reports and automated tests.">
+<title>Tracewise: record a manual test, get every QA artifact</title>
+<meta name="description" content="Free, open-source desktop app. Record one manual test session and get test cases, an execution report, defects with evidence filed in your tracker, and runnable Playwright, Cypress or Selenium tests.">
+<meta property="og:title" content="Tracewise: record a manual test, get every QA artifact">
+<meta property="og:description" content="Record one manual test session. Get test cases, reports, tracker defects with evidence and runnable Playwright, Cypress or Selenium tests. Free and open source.">
+<meta property="og:image" content="assets/og.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><a class="brand" href="index.html">Tracewise</a><nav><a href="index.html" aria-current="page">Home</a><a href="download.html">Download</a><a href="license.html">License</a><a href="https://github.com/abdul712/tracewise">GitHub</a></nav></header>
+<header><a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="28" height="28">Tracewise</a><nav><a href="index.html" aria-current="page">Home</a><a href="#features">Features</a><a href="download.html">Download</a><a href="https://github.com/abdul712/tracewise/tree/main/docs/guides">Docs</a><a href="license.html">License</a><a href="https://github.com/abdul712/tracewise">GitHub</a></nav></header>
 <main>
-<h1>Record a manual test. Get the defects, test cases and scripts.</h1>
-<p class="lead">Tracewise records your test session in a real browser. It captures each step, screenshot, console error and failed request. Then it writes the defect report, the test cases and an automated test for you.</p>
-<div class="actions"><a class="button" href="download.html">Download free</a><a class="button secondary" href="https://github.com/abdul712/tracewise">View on GitHub</a></div>
-<div class="grid">
-<div class="card"><h3>Record</h3><p class="note">Use a Playwright browser, the built-in window or the whole screen, with video and voice notes.</p></div>
-<div class="card"><h3>Report</h3><p class="note">File defects to Jira, GitHub, Linear and five more trackers with steps, screenshots and logs attached.</p></div>
-<div class="card"><h3>Automate</h3><p class="note">Turn the session into a Playwright, Cypress or Selenium test, then replay it and group tests into suites.</p></div>
-<div class="card"><h3>Private</h3><p class="note">Your recordings stay on your computer, encrypted. No account is necessary.</p></div>
+
+<section class="hero">
+<img class="hero-logo" src="assets/logo.png" alt="Tracewise logo" width="96" height="96">
+<h1>Test once by hand.<br>Get every QA artifact.</h1>
+<p class="lead">Tracewise records your manual test session in a real browser. It captures each step, screenshot, console error and failed request. Then it writes the test cases, the execution report, the defect with evidence, and a runnable automated test for you.</p>
+<div class="actions center"><a class="button" href="download.html">Download free</a><a class="button secondary" href="https://github.com/abdul712/tracewise">View on GitHub</a><a class="button secondary" href="https://github.com/abdul712/tracewise/blob/main/docs/guides/01-quick-start.md">Quick start</a></div>
+<p class="badges"><span>Windows</span><span>macOS</span><span>Linux</span><span>AGPL-3.0</span><span>No account needed</span></p>
+<img class="shot hero-shot" src="assets/home.png" alt="Tracewise home screen with recent sessions, pass rate and draft defects" width="1280" height="860">
+</section>
+
+<section>
+<h2 class="section-title">How it works</h2>
+<div class="steps">
+<div class="card"><span class="num">1</span><h3>Record</h3><p class="note">Paste a URL and test as you normally would, in a real Chrome or Edge window, an embedded WebView or a screen capture. Speak or type commands if you like.</p></div>
+<div class="card"><span class="num">2</span><h3>Review</h3><p class="note">Every step comes with a semantic locator and a screenshot, plus console and network issues, the session video and replay clips of the moments before each failure.</p></div>
+<div class="card"><span class="num">3</span><h3>Ship</h3><p class="note">File defects with one click, export reports, and commit generated tests with CI, ready to replay as a regression suite.</p></div>
 </div>
-<h2>Free and open source</h2>
-<p class="prose">Tracewise is free software under the GNU AGPL v3.0. Every feature is included: there are no paid editions, no time limit and no session limit. Teams can run the open-source Team server on their own infrastructure.</p>
-<h2>Get involved</h2>
-<ul class="prose"><li>Star the project and share it with your team.</li><li>Report bugs and ideas on <a href="https://github.com/abdul712/tracewise/issues">GitHub Issues</a>.</li><li>Send a pull request. See <a href="https://github.com/abdul712/tracewise/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</li></ul>
+</section>
+
+<section id="features">
+<h2 class="section-title">Everything from one session</h2>
+
+<div class="feature">
+<div><h3>Defects with evidence</h3><p>An AI model drafts the defect from the failing step, or an offline template does it without AI. Steps to reproduce, expected and actual results, environment, screenshots, the replay clip and a redacted HAR come attached. Tracewise checks the tracker for duplicates, then files to Jira, Azure DevOps, GitHub, GitLab, Linear, YouTrack, ClickUp or Asana in one click, and keeps statuses in sync both ways.</p></div>
+<img class="shot" src="assets/defect.png" alt="Defect drafted from a failed step with steps to reproduce and screenshot evidence" loading="lazy" width="1280" height="860">
+</div>
+
+<div class="feature reverse">
+<div><h3>Tests you can run</h3><p>Get manual test cases, plus automated tests in Playwright (with page objects, data-driven rows and reused login state), Cypress, or Selenium for Java, Python and C#. Each export is a complete project with CI templates for GitHub Actions, GitLab, Bitbucket, Jenkins and Azure, and Tracewise can open the pull request for you.</p></div>
+<img class="shot" src="assets/script.png" alt="Generated Playwright test with page objects next to the step map" loading="lazy" width="1280" height="860">
+</div>
+
+<div class="feature">
+<div><h3>Replay and self-healing</h3><p>Replay verification runs the session again, flags flaky steps and heals broken locators. You review and accept each fix. Sessions that pass grow into regression suites, and defects marked resolved in the tracker are re-tested automatically.</p></div>
+<img class="shot" src="assets/replay.png" alt="Replay run that healed a broken locator and passed" loading="lazy" width="1280" height="860">
+</div>
+
+<div class="feature reverse">
+<div><h3>Connects to your tools</h3><p>Trackers, test management (Xray, Zephyr Scale, TestRail, qTest, Testmo, Qase), source control, CI, messaging, Confluence, Notion, SharePoint and observability (Sentry, Datadog, New Relic). Secrets stay in your system keychain.</p></div>
+<img class="shot" src="assets/integrations.png" alt="Integrations settings listing Jira, Azure DevOps, GitHub, GitLab, Linear and more" loading="lazy" width="1280" height="860">
+</div>
+</section>
+
+<section>
+<h2 class="section-title">And much more</h2>
+<div class="grid three">
+<div class="card"><h3>Record anywhere</h3><p class="note">A Playwright-driven browser with no extension, an embedded WebView, or the whole screen for desktop and mirrored mobile apps, with OCR step names.</p></div>
+<div class="card"><h3>Automatic checks</h3><p class="note">Visual anomalies, accessibility (axe-core) and performance on every page, next to console errors, HTTP failures and error messages.</p></div>
+<div class="card"><h3>Voice</h3><p class="note">Say "type standard user into Username, then click Login" and it happens. Speech-to-text runs on your computer with Moonshine or Whisper, free and offline.</p></div>
+<div class="card"><h3>Voice agent</h3><p class="note">Describe a task in your own words and an AI model plans and runs the steps. Realtime speech works with OpenAI Realtime, Gemini Live or Phonic.</p></div>
+<div class="card"><h3>Reports</h3><p class="note">PDF, HTML, Word, Excel and CSV, with your branding and in other languages. Publish to email, Confluence, Notion or SharePoint.</p></div>
+<div class="card"><h3>Any AI model</h3><p class="note">Claude, OpenAI, Gemini, Azure OpenAI, AWS Bedrock, Mistral, Groq, DeepSeek, OpenRouter, Ollama, LM Studio or any OpenAI-compatible endpoint. Every AI feature also works offline.</p></div>
+<div class="card"><h3>Platform</h3><p class="note">Local REST API, webhooks, a CLI for CI, an MCP server for AI agents, and a plugin SDK.</p></div>
+<div class="card"><h3>Team server</h3><p class="note">Self-host shared workspaces with roles, SSO (OIDC, SAML), an audit log, a guest reporting portal and an update mirror. Docker image included.</p></div>
+<div class="card"><h3>Private by default</h3><p class="note">Sessions are encrypted at rest with a key held in your OS keychain. Secrets are masked before any AI call, export or upload. No account is necessary.</p></div>
+</div>
+</section>
+
+<section>
+<h2 class="section-title">Free and open source</h2>
+<p class="prose center-block">Tracewise is free software under the GNU AGPL v3.0. Every feature is included: there are no paid editions, no time limit and no session limit. Teams can run the open-source Team server on their own infrastructure.</p>
+<div class="actions center"><a class="button" href="download.html">Download for Windows, macOS or Linux</a></div>
+</section>
+
+<section>
+<h2 class="section-title">Documentation</h2>
+<div class="grid three">
+<a class="card link" href="https://github.com/abdul712/tracewise/blob/main/docs/guides/01-quick-start.md"><h3>Quick start</h3><p class="note">Record your first session in a few minutes.</p></a>
+<a class="card link" href="https://github.com/abdul712/tracewise/tree/main/docs/guides"><h3>User guides</h3><p class="note">28 step-by-step guides. Also in the app: press F1.</p></a>
+<a class="card link" href="https://github.com/abdul712/tracewise/blob/main/docs/platform.md"><h3>REST API, CLI and MCP</h3><p class="note">Automate Tracewise from scripts, CI and AI agents.</p></a>
+<a class="card link" href="https://github.com/abdul712/tracewise/blob/main/server/README.md"><h3>Team server</h3><p class="note">Deploy shared workspaces on your own servers.</p></a>
+<a class="card link" href="https://github.com/abdul712/tracewise/blob/main/docs/enterprise.md"><h3>Enterprise</h3><p class="note">Admin policy, proxies, certificates and retention.</p></a>
+<a class="card link" href="https://github.com/abdul712/tracewise/blob/main/docs/architecture.md"><h3>Architecture</h3><p class="note">How the app is built, for contributors.</p></a>
+</div>
+</section>
+
+<section>
+<h2 class="section-title">Get involved</h2>
+<ul class="prose center-block"><li>Star the project and share it with your team.</li><li>Report bugs and ideas on <a href="https://github.com/abdul712/tracewise/issues">GitHub Issues</a>.</li><li>Send a pull request. See <a href="https://github.com/abdul712/tracewise/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</li><li>Report security problems privately as described in <a href="https://github.com/abdul712/tracewise/blob/main/SECURITY.md">SECURITY.md</a>.</li></ul>
+</section>
+
 </main>
-<footer><span>© 2026 Tracewise contributors</span><a href="license.html">License</a><a href="privacy.html">Privacy</a><a href="mailto:support@tracewise.app">support@tracewise.app</a></footer>
+<footer><span>© 2026 Tracewise contributors</span><a href="https://github.com/abdul712/tracewise">GitHub</a><a href="license.html">License</a><a href="privacy.html">Privacy</a><a href="mailto:support@tracewise.app">support@tracewise.app</a></footer>
 </body>
 </html>

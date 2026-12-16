@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -15,6 +15,7 @@ describe('website', () => {
   it('links only to pages that exist', () => {
     for (const f of pages) {
       for (const [, href] of read(f).matchAll(/href="([^"#:]+\.(?:html|css))"/g)) expect(readdirSync(dir), `${f} → ${href}`).toContain(href)
+      for (const [, src] of read(f).matchAll(/(?:src|href|content)="(assets\/[^"]+)"/g)) expect(existsSync(join(dir, src)), `${f} → ${src}`).toBe(true)
       expect(read(f), f).toMatch(/<title>[^<]+<\/title>/)
     }
   })
