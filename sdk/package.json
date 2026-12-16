@@ -1,0 +1,8 @@
+{
+  "name": "@tracewise/plugin-sdk",
+  "version": "0.2.0",
+  "description": "Types for writing Tracewise plugins",
+  "types": "index.d.ts",
+  "files": ["index.d.ts", "README.md", "LICENSE", "examples"],
+  "license": "Apache-2.0"
+}

@@ -1,0 +1,45 @@
+name: Release
+
+# Push a tag like v0.2.0 (stable) or v0.2.0-beta.1 (beta channel) to build signed
+# installers and publish them to GitHub Releases, which feeds auto-update.
+# Only maintainers can push tags, so contributors cannot publish a release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Linux build headers for native modules (uiohook-napi)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxt-dev libxtst-dev libxkbfile-dev libxrandr-dev libxinerama-dev libxi-dev libxext-dev libxkbcommon-x11-dev
+      - run: npm ci
+      - run: npm test
+      - name: Build and publish
+        run: npx electron-vite build && npx electron-builder --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MAIN_VITE_APTABASE_KEY: ${{ secrets.APTABASE_KEY }}
+          # Windows signing: Azure Trusted Signing (preferred) or a certificate.
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          CSC_LINK: ${{ secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ secrets.CSC_KEY_PASSWORD }}
+          # macOS notarisation
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

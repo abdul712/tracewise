@@ -1,0 +1,7 @@
+# Keep LF in the repository and in checkouts on every OS. The guide parser,
+# the injected recorder scripts and the website tests all expect LF.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
+*.wav binary
