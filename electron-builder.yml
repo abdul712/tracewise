@@ -51,3 +51,4 @@ mac:
 linux:
   target: [AppImage, deb]
   category: Development
+  maintainer: Tracewise <support@tracewise.app>

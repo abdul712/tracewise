@@ -23,6 +23,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Linux build headers for native modules (uiohook-napi)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libx11-dev libxt-dev libxtst-dev libxkbfile-dev libxrandr-dev libxinerama-dev libxi-dev libxext-dev libxkbcommon-x11-dev
       - run: npm ci
       - run: npm test
       - name: Build and publish
