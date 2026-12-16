@@ -113,7 +113,7 @@ How every item in the [product spec](SPEC.md) maps to the code. **Verified** mea
 | One build with every feature: no editions, license keys, trials or upgrade prompts | Verified (typecheck, unit tests, smoke test checks that no plan prompt or license API remains) | `src/main/features.ts`, `src/main/extension/` |
 | Roles and permissions | Verified (server tests) | `extension/team.ts`, server |
 | Free, open-source Team server | Verified (server tests) | `server/` |
-| Website: free pricing page, license and privacy | Built (`tests/website.test.ts` checks links and that no paid plans remain) | `website/` |
+| Website: home, download, license and privacy | Built (`tests/website.test.ts` checks links and that no pricing or paid plans remain) | `website/` |
 | CLA for outside contributions | Built (needs legal review) | `CLA.md`, `.github/workflows/cla.yml` |
 
 ## Usability

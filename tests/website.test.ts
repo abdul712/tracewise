@@ -7,9 +7,9 @@ const read = (f: string) => readFileSync(join(dir, f), 'utf8')
 const pages = readdirSync(dir).filter((f) => f.endsWith('.html'))
 
 describe('website', () => {
-  it('offers no paid plans, trials or checkout links', () => {
-    for (const f of pages) expect(read(f), f).not.toMatch(/buy\.tracewise\.app|data-plan|refund|free trial|per user per year/i)
-    expect(read('pricing.html')).toContain('Tracewise is free.')
+  it('offers no pricing, paid plans, trials or checkout links', () => {
+    for (const f of pages) expect(read(f), f).not.toMatch(/pricing|buy\.tracewise\.app|data-plan|refund|free trial|per user per year|sales@/i)
+    expect(read('index.html')).toContain('Every feature is included')
   })
 
   it('links only to pages that exist', () => {
