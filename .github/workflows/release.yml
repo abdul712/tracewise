@@ -14,6 +14,8 @@ permissions:
 jobs:
   build:
     strategy:
+      # Let the other platforms finish uploading if one fails, so only the failed job needs a re-run.
+      fail-fast: false
       matrix:
         os: [windows-latest, macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
@@ -53,3 +55,27 @@ jobs:
           APPLE_ID: ${{ secrets.APPLE_ID }}
           APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+
+  # Every platform uploads to a draft release. Publish it only when all of them succeeded, so a
+  # failed or slow platform never leaves a half-finished release marked as the latest one.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: package.json
+          sparse-checkout-cone-mode: false
+      - name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          tag="v$(node -p "require('./package.json').version")"
+          id=$(gh api "repos/$REPO/releases?per_page=30" --jq ".[] | select(.tag_name == \"$tag\" and .draft) | .id" | head -n1)
+          if [ -z "$id" ]; then
+            echo "No draft release for $tag (already published?)"
+            gh api "repos/$REPO/releases/tags/$tag" --jq '"Published: \(.html_url)"'
+            exit 0
+          fi
+          gh api -X PATCH "repos/$REPO/releases/$id" -F draft=false -f make_latest=true -f target_commitish="$GITHUB_SHA" --jq '"Published: \(.html_url)"'

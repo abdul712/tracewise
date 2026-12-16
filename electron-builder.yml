@@ -22,7 +22,8 @@ publish:
   provider: github
   owner: abdul712
   repo: tracewise
-  releaseType: release
+  # Uploads go to a draft. The release workflow publishes it once every platform has built.
+  releaseType: draft
 win:
   target:
     - target: nsis
