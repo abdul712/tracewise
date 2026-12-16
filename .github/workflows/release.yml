@@ -3,9 +3,9 @@ name: Release
 # Push a tag like v0.2.0 (stable) or v0.2.0-beta.1 (beta channel) to build signed
 # Community installers and publish them to GitHub Releases, which feeds auto-update.
 # Pro installers are built by the private pro repository.
+# Manual only (Actions tab → Run workflow) to avoid GitHub Actions costs while the repository is private.
 on:
-  push:
-    tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write

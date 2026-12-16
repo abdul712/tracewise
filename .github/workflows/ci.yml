@@ -2,10 +2,9 @@ name: CI
 
 # The public repository builds the Community edition. The Pro package (pro/) is private
 # and has its own CI.
+# Manual only (Actions tab → Run workflow) to avoid GitHub Actions costs while the repository is private.
 on:
-  push:
-    branches: [main]
-  pull_request:
+  workflow_dispatch:
 
 env:
   TRACEWISE_BUILD: community
