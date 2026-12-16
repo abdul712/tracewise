@@ -39,6 +39,8 @@ export function deepMerge<T>(base: T, patch: unknown): T {
   if (typeof base !== 'object' || base === null || Array.isArray(base)) return patch as T
   const out: Record<string, unknown> = { ...(base as Record<string, unknown>) }
   for (const [k, v] of Object.entries(patch as Record<string, unknown>)) {
+    // Imported files and synced config are untrusted: never touch an object's prototype.
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue
     out[k] = REPLACE_KEYS.has(k) ? v : deepMerge((base as Record<string, unknown>)[k], v)
   }
   return out as T

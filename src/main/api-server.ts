@@ -46,9 +46,16 @@ function send(res: ServerResponse, status: number, body: unknown, type = 'applic
   res.end(type === 'application/json' ? JSON.stringify(body) : (body as Buffer | string))
 }
 
+const MAX_BODY = 1024 * 1024
+
 async function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
   const chunks: Buffer[] = []
-  for await (const c of req) chunks.push(c as Buffer)
+  let size = 0
+  for await (const c of req) {
+    size += (c as Buffer).length
+    if (size > MAX_BODY) throw new Error('Request body is too large.')
+    chunks.push(c as Buffer)
+  }
   const raw = Buffer.concat(chunks).toString('utf8')
   return raw ? (JSON.parse(raw) as Record<string, unknown>) : {}
 }
@@ -89,6 +96,7 @@ const routes: Route[] = [
     pattern: /^\/api\/v1\/sessions\/([\w-]+)\/report$/,
     handle: async (m, _q, res, url) => {
       const format = (url.searchParams.get('format') ?? 'html') as ExportFormat
+      if (!['html', 'pdf', 'docx', 'xlsx', 'csv'].includes(format)) return send(res, 400, { error: 'Unknown format' })
       const out = await renderExport(m[1], format)
       send(res, 200, out.data, out.mime)
     },

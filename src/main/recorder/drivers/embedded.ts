@@ -74,8 +74,13 @@ export class EmbeddedDriver implements RecorderDriver {
       webPreferences: { partition, sandbox: true, contextIsolation: true, nodeIntegration: false },
     })
     const wc = this.win.webContents
+    // The site under test gets no camera, microphone, location, notifications or other permissions.
+    ses.setPermissionRequestHandler((_wc, _permission, callback) => callback(false))
+    ses.setPermissionCheckHandler(() => false)
+    // Popups open in the same window: web pages only, or local files when a local file is under test.
+    // A website must never be able to load file:, data: or other schemes through this.
     wc.setWindowOpenHandler(({ url }) => {
-      void wc.loadURL(url)
+      if (/^https?:\/\//i.test(url) || (/^file:/i.test(url) && /^file:/i.test(wc.getURL()))) void wc.loadURL(url)
       return { action: 'deny' }
     })
     this.win.on('closed', () => {
@@ -120,7 +125,12 @@ export class EmbeddedDriver implements RecorderDriver {
     switch (method) {
       case 'Runtime.bindingCalled': {
         if (p.name !== '__twEmit' || this.paused) return
-        const payload = JSON.parse(p.payload as string) as Emitted
+        let payload: Emitted
+        try {
+          payload = JSON.parse(String(p.payload)) as Emitted
+        } catch {
+          return
+        }
         this.host.action(payload)
         if (!['toast', 'assert-cancel'].includes(payload.type)) this.checks.schedule((e) => this.evaluate(e), () => this.currentUrl())
         return

@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto'
+import { redactDeep } from '@shared/redact'
 import { getSecret } from './secrets'
 import { getSettings } from './settings'
 import { bus, type DomainEvents } from './events'
@@ -26,8 +27,12 @@ export async function deliver(url: string, event: string, payload: unknown, secr
 
 /** Outbound webhooks: every configured URL receives the events it subscribed to. */
 export function startWebhooks() {
-  bus.on('*', (name: keyof DomainEvents, payload: unknown) => {
-    for (const w of getSettings().webhooks) {
+  bus.on('*', (name: keyof DomainEvents, raw: unknown) => {
+    const hooks = getSettings().webhooks.filter((w) => w.enabled)
+    if (!hooks.length) return
+    // Webhooks leave the machine: apply the same redaction as exports and AI requests.
+    const payload = redactDeep(raw, { rules: getSettings().masking })
+    for (const w of hooks) {
       if (!w.enabled) continue
       const events = w.events as string[]
       if (!events.includes('*') && !events.includes(name)) continue

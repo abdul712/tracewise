@@ -1,8 +1,43 @@
 import type { Locator, Step } from './types'
 
-/** Quote a string as a single-quoted JS literal. */
+const CONTROL = /[\u0000-\u001f\u007f\u2028\u2029]/g
+const hex4 = (c: string) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`
+
+/**
+ * Quote a string as a single-quoted JS literal. Recorded text comes from the page under
+ * test, so every control and line-separator character is escaped, not only quotes.
+ */
 export function q(value: string): string {
-  return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n')}'`
+  return `'${String(value)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')
+    .replace(/\t/g, '\\t')
+    .replace(CONTROL, hex4)}'`
+}
+
+/**
+ * Text for a one-line comment in generated code (JS, Java, C#, Python). Line breaks would
+ * end the comment and turn the rest into code, so they become spaces; Java also reads
+ * \\u escapes inside comments, so a backslash before "u" is split from it.
+ */
+export function commentText(value: string): string {
+  return String(value ?? '')
+    .replace(/[\r\n\u2028\u2029\u0085]+/g, ' ')
+    .replace(CONTROL, '')
+    .replace(/\\u/gi, '\\ u')
+    .replace(/\*\//g, '* /')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+/** A value inside a double-quoted CSS attribute selector: [name="value"]. */
+export function cssAttr(value: string): string {
+  return String(value ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/[\r\n\f]/g, ' ')
 }
 
 /** Pick the best locator for a step following the user's preference order. */

@@ -92,7 +92,12 @@ export class BrowserDriver implements RecorderDriver {
     await ctx.exposeBinding('__twEmit', ({ page }, payload: string | Emitted) => {
       if (this.paused) return
       this.activePage = page
-      const p = typeof payload === 'string' ? (JSON.parse(payload) as Emitted) : payload
+      let p: Emitted
+      try {
+        p = typeof payload === 'string' ? (JSON.parse(payload) as Emitted) : payload
+      } catch {
+        return
+      }
       this.host.action(p)
       if (!['toast', 'assert-cancel'].includes(p.type)) this.scheduleChecks(page)
     })

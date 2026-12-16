@@ -1,4 +1,4 @@
-import { esc } from './report'
+import { esc, safeHref } from './report'
 import type { CaptureEvent, DefectDraft, DefectTemplate, Session, Severity, Step } from './types'
 
 /** Steps leading up to (and including) the failure, capped so prompts stay small. */
@@ -124,7 +124,7 @@ export function defectToHtml(d: DefectDraft): string {
     d.actual ? `<h3>Actual</h3><p>${esc(d.actual).replace(/\n/g, '<br/>')}</p>` : '',
     `<p><b>Severity:</b> ${esc(d.severity)}<br/><b>Environment:</b> ${esc(d.environment)}</p>`,
     d.rootCauseHint ? `<p><b>Possible cause:</b> ${esc(d.rootCauseHint)}</p>` : '',
-    d.observability?.length ? `<h3>Backend traces</h3><ul>${d.observability.map((o) => `<li><a href="${esc(o.url)}">${esc(o.name)}</a></li>`).join('')}</ul>` : '',
+    d.observability?.length ? `<h3>Backend traces</h3><ul>${d.observability.map((o) => `<li><a href="${safeHref(o.url)}">${esc(o.name)}</a></li>`).join('')}</ul>` : '',
     '<p><i>Filed with Tracewise</i></p>',
   ].join('')
 }

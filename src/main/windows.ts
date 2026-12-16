@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { BrowserWindow, nativeTheme, screen, shell } from 'electron'
 
 let mainWindow: BrowserWindow | null = null
@@ -10,6 +11,25 @@ const isWin = process.platform === 'win32'
 function rendererUrl(hash = ''): { url?: string; file?: string; hash: string } {
   if (process.env.ELECTRON_RENDERER_URL) return { url: `${process.env.ELECTRON_RENDERER_URL}#${hash}`, hash }
   return { file: join(__dirname, '../renderer/index.html'), hash }
+}
+
+/**
+ * True for Tracewise's own pages: the dev server in development, otherwise the bundled
+ * renderer/index.html (any hash route). Everything else (recorded sites, other local
+ * files) is untrusted and gets no IPC, permissions or navigation.
+ */
+export function isAppUrl(url: string): boolean {
+  if (!url) return false
+  const dev = process.env.ELECTRON_RENDERER_URL
+  if (dev) {
+    try {
+      return new URL(url).origin === new URL(dev).origin
+    } catch {
+      return false
+    }
+  }
+  const index = pathToFileURL(join(__dirname, '../renderer/index.html')).href
+  return url.split('#')[0].split('?')[0] === index
 }
 
 function load(win: BrowserWindow, hash = '/') {
@@ -24,10 +44,9 @@ function hardenNavigation(win: BrowserWindow) {
     return { action: 'deny' }
   })
   win.webContents.on('will-navigate', (e, url) => {
-    if (process.env.ELECTRON_RENDERER_URL && url.startsWith(process.env.ELECTRON_RENDERER_URL)) return
-    if (url.startsWith('file://')) return
-    e.preventDefault()
+    if (!isAppUrl(url)) e.preventDefault()
   })
+  win.webContents.on('will-attach-webview', (e) => e.preventDefault())
 }
 
 const webPreferences = {

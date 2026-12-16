@@ -124,6 +124,8 @@ export function listPlugins(): PluginInfo[] {
 }
 
 export async function setPluginEnabled(id: string, enabled: boolean) {
+  // Only a folder that is directly inside the plugins folder: no paths, no "..".
+  if (typeof id !== 'string' || !/^[\w@.-]+$/.test(id) || id.startsWith('.') || !existsSync(join(pluginsDir(), id))) throw new Error('Unknown plugin.')
   const others = getSettings().plugins.filter((p) => p.id !== id)
   updateSettings({ plugins: [...others, { id, enabled }] })
   const p = loaded.get(id)
