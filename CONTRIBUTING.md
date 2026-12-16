@@ -12,10 +12,16 @@ Thank you for your help. This page tells you how to send a change.
 You must sign the [Contributor License Agreement](CLA.md) before we can merge your pull request. The agreement lets us ship your change in Tracewise. You keep the copyright in your work.
 
 1. Open your pull request.
-2. The CLA check adds a comment to the pull request.
-3. Reply with the sentence that the comment gives.
+2. The **CLA** check comments on the pull request and shows as failing until you sign.
+3. Reply on the pull request with exactly this sentence:
 
-You sign one time only.
+   ```
+   I have read the CLA Document and I hereby sign the CLA
+   ```
+
+4. The check passes within a minute. If it doesn't, comment `recheck`.
+
+You sign one time only. Every commit author in the pull request must sign, so make sure the email on your commits is linked to your GitHub account.
 
 ## Set up
 
