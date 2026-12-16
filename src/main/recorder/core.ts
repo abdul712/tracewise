@@ -11,6 +11,7 @@ import { BrowserDriver } from './drivers/browser'
 import { EmbeddedDriver } from './drivers/embedded'
 import type { DriverEvent, DriverHost, DriverResult, Emitted, RecorderDriver } from './drivers/types'
 import { CommandError, outline, runCommand, type CommandHost, type PageOutline } from './commands'
+import { sanitizeEmitted } from './emitted'
 import { pro, ProOnlyError, type VideoCaptureLike } from '../pro'
 
 /** Actions after which the page usually changes, so a screenshot is worth taking in "on change" mode. */
@@ -219,8 +220,9 @@ export class RecorderEngine extends EventEmitter {
   }
 
   /** Runs synchronously when the driver reports an action, so the step exists before the events it causes. */
-  private onAction(p: Emitted) {
-    if (!this.session || this.paused) return
+  private onAction(raw: Emitted) {
+    const p = sanitizeEmitted(raw)
+    if (!p || !this.session || this.paused) return
     if (p.type === 'assert-cancel') {
       this.assertMode = false
       this.pushState()

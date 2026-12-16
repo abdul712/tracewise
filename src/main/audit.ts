@@ -31,7 +31,7 @@ export function record(action: string, target: string, detail?: string) {
 }
 
 export function auditCsv(since = 0): string {
-  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`
+  const esc = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`
   const rows = db.audit.list(since).map((e) => [new Date(e.at).toISOString(), e.actor, e.action, e.target, e.detail ?? ''].map(esc).join(','))
   return ['Time,Actor,Action,Target,Detail', ...rows].join('\n')
 }

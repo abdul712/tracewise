@@ -22,6 +22,12 @@ export function esc(value: unknown): string {
     .replace(/"/g, '&quot;')
 }
 
+/** A link target for generated HTML: only http(s) and mailto, escaped; anything else becomes "#". */
+export function safeHref(url: unknown): string {
+  const u = String(url ?? '').trim()
+  return /^(https?:\/\/|mailto:)/i.test(u) ? esc(u) : '#'
+}
+
 function fmtDate(ts: number): string {
   return new Date(ts).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 }
@@ -84,7 +90,7 @@ ${c.steps.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.action)}</td><td>${esc
         .map(
           (d) =>
             `<tr><td>${esc(d.title)}</td><td><span class="sev ${esc(d.severity)}">${esc(d.severity)}</span></td><td>${
-              d.trackerUrl ? `<a href="${esc(d.trackerUrl)}">${esc(d.trackerKey)}</a>` : 'Not filed'
+              d.trackerUrl ? `<a href="${safeHref(d.trackerUrl)}">${esc(d.trackerKey)}</a>` : 'Not filed'
             }</td></tr>`,
         )
         .join('')}</tbody></table>`
@@ -102,7 +108,7 @@ ${c.steps.map((s, i) => `<tr><td>${i + 1}</td><td>${esc(s.action)}</td><td>${esc
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>${esc(session.title)} · Execution report</title>
 <style>
-:root{--bg:#fff;--fg:#14141a;--muted:#6b6b7b;--line:#e7e7ee;--card:#fafafc;--pass:#16a34a;--fail:#dc2626;--warn:#d97706;--accent:${esc(b?.accent ?? '#6d5efc')}}
+:root{--bg:#fff;--fg:#14141a;--muted:#6b6b7b;--line:#e7e7ee;--card:#fafafc;--pass:#16a34a;--fail:#dc2626;--warn:#d97706;--accent:${/^#[0-9a-f]{3,8}$/i.test(b?.accent ?? '') ? b!.accent : '#6d5efc'}}
 .brand{display:flex;align-items:center;gap:10px;margin-bottom:18px;color:var(--muted);font-size:13px}.brand img{height:28px}
 @media (prefers-color-scheme:dark){:root{--bg:#0e0e12;--fg:#ededf2;--muted:#9a9aab;--line:#26262f;--card:#15151b}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -128,7 +134,7 @@ a{color:var(--accent)}
 @media print{main{padding:0}.step{grid-template-columns:32px 1fr 180px}.step img{width:180px}}
 </style></head>
 <body><main>
-${b?.logo || b?.companyName ? `<div class="brand">${b.logo ? `<img src="${esc(b.logo)}" alt="" />` : ''}<span>${esc(b.companyName)}</span></div>` : ''}
+${b?.logo || b?.companyName ? `<div class="brand">${b.logo ? `<img src="${/^(data:image\/|https?:\/\/)/i.test(b.logo) ? esc(b.logo) : ''}" alt="" />` : ''}<span>${esc(b.companyName)}</span></div>` : ''}
 <header><div><div class="muted">Execution report</div><h1>${esc(session.title)}</h1>
 <div class="muted">${esc(fmtDate(session.startedAt))} · ${esc(fmtDuration(duration))} · ${esc(session.type)} session</div></div>
 <span class="verdict ${stats.verdict}">${stats.verdict}</span></header>
@@ -146,7 +152,7 @@ ${session.environment ? `<dt>Environment</dt><dd>${esc(session.environment)}</dd
 ${session.build ? `<dt>Build</dt><dd>${esc(session.build)}</dd>` : ''}
 ${session.browser ? `<dt>Browser</dt><dd>${esc(session.browser.channel)} ${esc(session.browser.version)}</dd><dt>Operating system</dt><dd>${esc(session.browser.os)}</dd>` : ''}
 ${session.charter ? `<dt>Charter</dt><dd>${esc(session.charter)}</dd>` : ''}
-${session.storyKey ? `<dt>Story</dt><dd>${session.storyUrl ? `<a href="${esc(session.storyUrl)}">${esc(session.storyKey)}</a>` : esc(session.storyKey)} ${esc(session.storySummary ?? '')}</dd>` : ''}
+${session.storyKey ? `<dt>Story</dt><dd>${session.storyUrl ? `<a href="${safeHref(session.storyUrl)}">${esc(session.storyKey)}</a>` : esc(session.storyKey)} ${esc(session.storySummary ?? '')}</dd>` : ''}
 ${session.tester ? `<dt>Tester</dt><dd>${esc(session.tester)}</dd>` : ''}
 ${Object.entries(session.metadata ?? {}).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}
 </dl>` : ''}

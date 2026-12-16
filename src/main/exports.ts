@@ -64,7 +64,8 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
   }
 }
 
-const csvCell = (v: string) => `"${v.replace(/"/g, '""')}"`
+/** A CSV cell. Cells starting with = + - @ (or a tab/CR) get a leading ' so spreadsheets do not run them as formulas. */
+export const csvCell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`
 
 export function stepsCsv(d: ReportData): string {
   return [

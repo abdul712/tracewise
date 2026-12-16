@@ -1,4 +1,5 @@
-import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, normalize, sep } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -54,11 +55,12 @@ async function download(id: string, onProgress: (p: SpeechDownloadProgress) => v
   if (!model) throw new Error('Unknown speech model.')
   const target = dir(id)
   try {
-    const tree = (await (await checked(await fetch(`${HUB}/api/models/${model.repo}/tree/main`))).json()) as { type: string; path: string; size: number }[]
-    const small = tree.filter((f) => f.type === 'file' && /\.(json|txt)$/.test(f.path))
+    type Entry = { type: string; path: string; size: number; lfs?: { oid?: string } }
+    const tree = (await (await checked(await fetch(`${HUB}/api/models/${model.repo}/tree/main`))).json()) as Entry[]
+    const small = tree.filter((f) => f.type === 'file' && /^[\w.-]+\.(json|txt)$/.test(f.path))
     const weights = await Promise.all(
       SPEECH_MODEL_FILES.map(async (path) => {
-        const info = (await (await checked(await fetch(`${HUB}/api/models/${model.repo}/tree/main/${dirname(path)}`))).json()) as { path: string; size: number }[]
+        const info = (await (await checked(await fetch(`${HUB}/api/models/${model.repo}/tree/main/${dirname(path)}`))).json()) as Entry[]
         const hit = info.find((f) => f.path === path)
         if (!hit) throw new Error(`${model.label} has no ${path}.`)
         return hit
@@ -71,6 +73,8 @@ async function download(id: string, onProgress: (p: SpeechDownloadProgress) => v
     rmSync(target, { recursive: true, force: true })
     for (const f of files) {
       const out = join(target, f.path)
+      // Paths come from the network: stay inside this model's folder.
+      if (!out.startsWith(target + sep) || f.path.includes('..')) throw new Error(`Unexpected file path ${f.path}.`)
       mkdirSync(dirname(out), { recursive: true })
       const res = await checked(await fetch(`${HUB}/${model.repo}/resolve/main/${f.path}`))
       const body = Readable.fromWeb(res.body as never)
@@ -82,6 +86,9 @@ async function download(id: string, onProgress: (p: SpeechDownloadProgress) => v
         }
       })
       await pipeline(body, createWriteStream(`${out}.part`))
+      // Weights are stored with Git LFS, whose id is their SHA-256: check it before using them.
+      const want = f.lfs?.oid
+      if (want && (await sha256(`${out}.part`)) !== want) throw new Error(`${f.path} failed its integrity check.`)
       renameSync(`${out}.part`, out)
     }
     writeFileSync(join(target, MARKER), new Date().toISOString())
@@ -92,6 +99,12 @@ async function download(id: string, onProgress: (p: SpeechDownloadProgress) => v
     onProgress({ id, loaded: 0, total: 0, done: true, error: message })
     throw new Error(message)
   }
+}
+
+async function sha256(file: string): Promise<string> {
+  const hash = createHash('sha256')
+  for await (const chunk of createReadStream(file)) hash.update(chunk as Buffer)
+  return hash.digest('hex')
 }
 
 async function checked(res: Response): Promise<Response> {

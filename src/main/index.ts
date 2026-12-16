@@ -20,7 +20,7 @@ import { getSettings, onSettingsChange } from './settings'
 import { pro } from './pro'
 import { initUpdater } from './updater'
 import { startWebhooks } from './webhooks'
-import { broadcast, createMainWindow, getBarWindow, setBarExpanded, showMainWindow } from './windows'
+import { broadcast, createMainWindow, getBarWindow, isAppUrl, setBarExpanded, showMainWindow } from './windows'
 import { bus } from './events'
 import { setAppMenu } from './menu'
 
@@ -78,7 +78,7 @@ function handleDeepLink(raw: string) {
     showMainWindow(`/?new=1&${url.searchParams.toString()}`)
   } else if (route === 'session') {
     const id = url.pathname.split('/').filter(Boolean).pop()
-    if (id) showMainWindow(`/session/${id}`)
+    if (id && /^[\w-]{1,64}$/.test(id)) showMainWindow(`/session/${id}`)
   } else pro.deepLink?.(route, url, { engine, broadcast })
 }
 
@@ -165,10 +165,11 @@ function startDesktop() {
     writeFileSync(pidFile(), String(process.pid))
     app.on('will-quit', () => rmSync(pidFile(), { force: true }))
     // Microphone (voice notes) and screen capture (screen mode) for Tracewise's own windows only.
-    session.defaultSession.setPermissionRequestHandler((wc, permission, callback) => {
-      const own = wc.getURL().startsWith('file://') || (process.env.ELECTRON_RENDERER_URL && wc.getURL().startsWith(process.env.ELECTRON_RENDERER_URL))
-      callback(Boolean(own) && ['media', 'display-capture', 'clipboard-sanitized-write'].includes(permission))
+    const allowed = ['media', 'display-capture', 'clipboard-sanitized-write', 'fullscreen']
+    session.defaultSession.setPermissionRequestHandler((wc, permission, callback, details) => {
+      callback(isAppUrl(details.requestingUrl || wc.getURL()) && allowed.includes(permission))
     })
+    session.defaultSession.setPermissionCheckHandler((wc, permission, origin) => isAppUrl(wc?.getURL() ?? origin) && allowed.includes(permission))
     await openDb()
     migrateSecrets()
     handleMediaProtocol()

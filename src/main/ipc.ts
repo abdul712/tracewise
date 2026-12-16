@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { app, dialog, ipcMain, shell } from 'electron'
+import { app, dialog, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { API_METHODS, type DashboardData, type DeepPartial, type ExportFormat, type HomeStats, type StartSessionInput } from '@shared/api'
 import { DEFAULT_PROMPTS, DEFAULT_SETTINGS } from '@shared/defaults'
 import { isReadOnly } from '@shared/editions'
@@ -32,7 +32,12 @@ import { deepMerge, exportableSettings, getSettings, replaceSettings, updateSett
 import * as share from './share'
 import { checkForUpdates, installOfflinePackage, installUpdate, pendingReleaseNotes, updateStatus } from './updater'
 import { deliver } from './webhooks'
-import { broadcast, closeRecorderBar, openRecorderBar, setBarExpanded, showMainWindow } from './windows'
+import { broadcast, closeRecorderBar, isAppUrl, openRecorderBar, setBarExpanded, showMainWindow } from './windows'
+
+/** IPC is only for Tracewise's own pages, never for a recorded site or any other frame. */
+export function fromApp(e: IpcMainEvent | IpcMainInvokeEvent): boolean {
+  return isAppUrl(e.senderFrame?.url ?? '')
+}
 
 function guardWritable() {
   if (isReadOnly(license.licenseInfo())) throw new Error('Tracewise is in read-only mode because the license could not be validated for 7 days. Connect to the internet, then try again.')
@@ -107,7 +112,11 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
       openExternal: (url: string) => {
         if (/^https?:\/\//.test(url) || url.startsWith('mailto:')) return shell.openExternal(url)
       },
-      openPath: (p: string) => shell.openPath(p),
+      /** Folders only (the plugins folder, an exported test project): never a file the OS would run. */
+      openPath: (p: string) => {
+        if (typeof p !== 'string' || !existsSync(p) || !statSync(p).isDirectory()) throw new Error('Only folders can be opened.')
+        return shell.openPath(p)
+      },
       showWindow: () => showMainWindow(),
       installVideoSupport: () => (pro.video ? pro.video.install() : proOnly('Video recording')()),
       diagnostics: () => diagnosticsBundle(),
@@ -450,11 +459,16 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
     for (const method of methods) {
       const fn = handlers[ns]?.[method]
       if (!fn) throw new Error(`Missing IPC handler ${ns}:${method}`)
-      ipcMain.handle(`${ns}:${method}`, async (_e, ...args: unknown[]) => (fn as (...a: unknown[]) => unknown)(...args))
+      ipcMain.handle(`${ns}:${method}`, async (e, ...args: unknown[]) => {
+        if (!fromApp(e)) throw new Error('Blocked: IPC from outside Tracewise.')
+        return (fn as (...a: unknown[]) => unknown)(...args)
+      })
     }
   }
 
-  ipcMain.on('recorder:expand', (_e, expanded: boolean) => setBarExpanded(expanded))
+  ipcMain.on('recorder:expand', (e, expanded: boolean) => {
+    if (fromApp(e)) setBarExpanded(Boolean(expanded))
+  })
 
   engine.on('ended', (session) => {
     hotkeys.unregister()
