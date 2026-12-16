@@ -50,8 +50,26 @@ async function readSignatures(github, repo) {
   }
 }
 
+/** Recreate the signatures branch from the default branch if someone deleted it. */
+async function ensureBranch(github, repo) {
+  try {
+    await github.rest.git.getRef({ ...repo, ref: `heads/${BRANCH}` })
+    return false
+  } catch (e) {
+    if (e.status !== 404) throw e
+  }
+  const { data: info } = await github.rest.repos.get(repo)
+  const { data: head } = await github.rest.git.getRef({ ...repo, ref: `heads/${info.default_branch}` })
+  await github.rest.git.createRef({ ...repo, ref: `refs/heads/${BRANCH}`, sha: head.object.sha })
+  return true
+}
+
 async function writeSignatures(github, repo, list, sha, message) {
   const content = Buffer.from(JSON.stringify({ signedContributors: list }, null, 2) + '\n').toString('base64')
+  if (await ensureBranch(github, repo)) {
+    // The new branch starts from the default branch, which may already hold an older signatures file.
+    sha = (await readSignatures(github, repo)).sha
+  }
   await github.rest.repos.createOrUpdateFileContents({ ...repo, path: FILE, branch: BRANCH, message, content, sha })
 }
 

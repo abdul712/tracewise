@@ -7,9 +7,11 @@ const run = require('../.github/scripts/cla.js') as ((args: unknown) => Promise<
 type Commit = { author: { login: string; id: number } | null; commit: { author: { name: string; email: string } } }
 
 /** An in-memory stand-in for the parts of the GitHub API the CLA script uses. */
-function fakeGitHub(opts: { prAuthor: { login: string; id: number }; commits: Commit[]; signed?: unknown[]; noFile?: boolean }) {
+function fakeGitHub(opts: { prAuthor: { login: string; id: number }; commits: Commit[]; signed?: unknown[]; noFile?: boolean; noBranch?: boolean }) {
   const state = {
-    file: opts.noFile ? null : { list: opts.signed ?? [], sha: 'sha1' },
+    file: opts.noFile || opts.noBranch ? null : { list: opts.signed ?? [], sha: 'sha1' },
+    branch: !opts.noBranch,
+    createdRefs: [] as { ref: string; sha: string }[],
     statuses: [] as { state: string; description: string; context: string }[],
     comments: [] as { id: number; body: string; user: { login: string } }[],
     writes: 0,
@@ -29,12 +31,25 @@ function fakeGitHub(opts: { prAuthor: { login: string; id: number }; commits: Co
         if (!state.file) throw Object.assign(new Error('Not Found'), { status: 404 })
         return { data: { sha: state.file.sha, content: Buffer.from(JSON.stringify({ signedContributors: state.file.list })).toString('base64') } }
       },
+      get: async () => ({ data: { default_branch: 'main' } }),
       createOrUpdateFileContents: async (p: { content: string; branch: string; path: string }) => {
         expect(p.branch).toBe('cla-signatures')
+        if (!state.branch) throw Object.assign(new Error('Branch not found'), { status: 404 })
         expect(p.path).toBe('signatures/cla.json')
         state.file = { list: JSON.parse(Buffer.from(p.content, 'base64').toString('utf8')).signedContributors, sha: 'sha' + ++state.writes }
       },
       createCommitStatus: async (p: { state: string; description: string; context: string }) => void state.statuses.push(p),
+    },
+    git: {
+      getRef: async (p: { ref: string }) => {
+        if (p.ref === 'heads/main') return { data: { object: { sha: 'mainsha' } } }
+        if (p.ref === 'heads/cla-signatures' && state.branch) return { data: { object: { sha: 'clasha' } } }
+        throw Object.assign(new Error('Not Found'), { status: 404 })
+      },
+      createRef: async (p: { ref: string; sha: string }) => {
+        state.createdRefs.push(p)
+        state.branch = true
+      },
     },
     issues: {
       listComments: 'listComments',
@@ -147,5 +162,13 @@ describe('CLA check', () => {
     const context = { eventName: 'workflow_run', repo, payload: { workflow_run: { event: 'push', pull_requests: [] } } }
     await run({ github, context, core })
     expect(state.statuses).toHaveLength(0)
+  })
+
+  it('recreates the cla-signatures branch from main if it was deleted, then records the signature', async () => {
+    const { github, state } = fakeGitHub({ prAuthor: alice, commits: [commitBy('alice', 101)], noBranch: true })
+    await run({ github, context: comment(run.SIGN_PHRASE, alice), core })
+    expect(state.createdRefs).toEqual([{ owner: 'abdul712', repo: 'tracewise', ref: 'refs/heads/cla-signatures', sha: 'mainsha' }])
+    expect(state.file!.list).toEqual([expect.objectContaining({ name: 'alice', id: 101 })])
+    expect(state.statuses.at(-1)).toMatchObject({ state: 'success' })
   })
 })
