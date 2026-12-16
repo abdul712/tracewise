@@ -1,6 +1,6 @@
 name: Release
 
-# Push a tag like v0.2.0 (stable) or v0.2.0-beta.1 (beta channel) to build signed
+# Push a tag like v0.2.1 (stable) or v0.2.1-beta.1 (beta channel), or run it by hand, to build
 # installers and publish them to GitHub Releases, which feeds auto-update.
 # Only maintainers can push tags, so contributors cannot publish a release.
 on:
