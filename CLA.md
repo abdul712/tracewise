@@ -10,7 +10,7 @@ Thank you for your contribution to Tracewise. This agreement is between you and 
 
 - **You** are the person or legal entity that submits a contribution.
 - **Contribution** is any code, documentation or other material that you submit to us, for example in a pull request, a patch or an issue comment.
-- **Project** is Tracewise and every product that we make from it, including the Community edition and the commercial editions.
+- **Project** is Tracewise and every product that we make from it, including the open-source app, the Team server and any commercially licensed copy.
 
 ## 2. Copyright license
 

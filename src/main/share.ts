@@ -8,7 +8,6 @@ import { record } from './audit'
 import * as db from './db'
 import { bus } from './events'
 import { htmlToPdf, renderExport, reportData, reportHtml, type ExportFormat } from './exports'
-import { requireFeature } from './license'
 import { getPolicy } from './policy'
 import { readMedia } from './media'
 import { getSettings } from './settings'
@@ -21,7 +20,6 @@ export const fileName = (title: string, ext: string) => `${slugify(title)}-repor
 
 export async function exportReport(sessionId: ID, format: ExportFormat, language?: string): Promise<string | null> {
   guardExport()
-  if (!['html', 'pdf'].includes(format)) requireFeature('exportAll')
   const session = db.sessions.get(sessionId)
   if (!session) throw new Error('Session not found.')
   const out = language ? await translatedExport(sessionId, format, language) : await renderExport(sessionId, format)

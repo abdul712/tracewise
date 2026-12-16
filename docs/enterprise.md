@@ -40,7 +40,7 @@ Every key is optional, and a present key locks the matching setting. Settings sh
 
 ## Network
 
-- **Settings → Enterprise → Proxy** routes AI, tracker, update and license traffic, and the recorded browsers, through a proxy.
+- **Settings → Enterprise → Proxy** routes AI, tracker, update and team server traffic, and the recorded browsers, through a proxy.
 - **Extra CA certificates** trust TLS-inspection or internal certificate authorities (PEM files).
 
 ## Updates
@@ -58,4 +58,4 @@ Every key is optional, and a present key locks the matching setting. Settings sh
 
 ## Single sign-on and roles
 
-SSO and roles need the Team server, which comes with Tracewise Team and Enterprise (`pro/server/README.md`).
+SSO and roles need the Team server, which is free and open source ([`server/README.md`](../server/README.md)).

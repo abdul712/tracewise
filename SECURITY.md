@@ -16,6 +16,6 @@ Security fixes go into the latest release. Update through **Settings → Updates
 
 ## Scope
 
-In scope: the desktop app (Community and Pro), the local REST API and MCP server, generated test projects and reports, and the Tracewise Team server.
+In scope: the desktop app, the local REST API and MCP server, generated test projects and reports, and the Tracewise Team server.
 
 Out of scope: plugins you install yourself (they run with full trust, like any desktop extension), and the websites you record.

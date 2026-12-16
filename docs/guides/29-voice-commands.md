@@ -69,8 +69,6 @@ When a check does not hold, for example the text is not on the page, Tracewise r
 
 ## Voice agent
 
-> **Note:** The voice agent is part of Tracewise Pro.
-
 With the voice agent, you can say what you want in your own words, for example "log in as the standard user and add two items to the cart". An AI model reads the page and works out the steps, and each step is recorded as usual.
 
 1. Choose a model for **Voice agent** in [Settings → AI models](#/settings/ai). A fast model works well.
@@ -80,13 +78,11 @@ Built-in commands always run directly. Only requests they do not understand go t
 
 ## Hands-free
 
-> **Note:** Hands-free is part of Tracewise Pro.
-
 Turn on **Listen continuously** in [Settings → Voice](#/settings/voice). Press the voice button once, then keep talking: each phrase runs after a short pause. Press the button again to stop listening.
 
 ## Realtime voice (speech-to-speech)
 
-> **Note:** Realtime voice is part of Tracewise Pro. You pay the service directly with your own API key.
+> **Note:** Realtime voice uses your own API key, and you pay the service directly.
 
 Realtime voice streams your speech to a speech-to-speech model, which acts in the page through the same commands and can answer out loud.
 

@@ -13,10 +13,9 @@ import { gateway } from './ai'
 import { record } from './audit'
 import * as db from './db'
 import { bus } from './events'
-import { pro } from './pro'
+import { ext } from './features'
 import { tracker } from './integrations/trackers'
 import type { Attachment, FileFields } from './integrations/trackers/types'
-import { can, requireFeature } from './license'
 import { readMedia } from './media'
 import { getSettings } from './settings'
 
@@ -45,7 +44,7 @@ export async function draftDefect(sessionId: ID, stepId: ID | null) {
   const { session, steps, events } = load(sessionId)
   const failStep = (stepId && steps.find((s) => s.id === stepId)) || [...steps].reverse().find((s) => s.status === 'failed') || null
   const fallback = buildFallbackDefect(session, steps, events, failStep)
-  const links = can('observability') && pro.observabilityLinks ? await pro.observabilityLinks(events, failStep?.timestamp ?? Date.now()).catch(() => []) : []
+  const links = await ext.observabilityLinks(events, failStep?.timestamp ?? Date.now()).catch(() => [])
   if (links.length) fallback.observability = links
   if (!gateway.hasModel('defect')) return { draft: fallback, usedAi: false }
 
@@ -86,14 +85,8 @@ export function saveDefect(defect: Defect): Defect {
   return d
 }
 
-function gateTracker(kind: TrackerKind) {
-  if (integration(kind).edition !== 'community') requireFeature('extraTrackers')
-}
-
 /** Open issues in the tracker that probably describe the same problem. */
 export async function findDuplicates(title: string, kind: TrackerKind, fields: FileFields): Promise<DuplicateCandidate[]> {
-  requireFeature('duplicates')
-  gateTracker(kind)
   const found = await tracker(kind).search(redactText(title, { rules: getSettings().masking }), fields)
   return found
     .filter((c) => c.score >= 0.15)
@@ -106,12 +99,11 @@ function templateFor(sessionId: ID) {
   const session = db.sessions.get(sessionId)
   const project = session?.projectId ? db.projects.list().find((p) => p.id === session.projectId) : null
   const id = project?.templateId ?? s.templates.defaultDefect
-  if (!id || !can('templates')) return undefined
+  if (!id) return undefined
   return s.templates.defects.find((t) => t.id === id)
 }
 
 export async function fileDefect(defectId: ID, kind: TrackerKind, fields: FileFields) {
-  gateTracker(kind)
   const defect = db.defects.get(defectId)
   if (!defect) throw new Error('Save the defect before filing it.')
   const session = db.sessions.get(defect.sessionId)!
@@ -167,10 +159,7 @@ export async function testCases(sessionId: ID, useAi: boolean): Promise<{ cases:
 function scriptSettings(framework?: ScriptFramework) {
   const s = getSettings().script
   const fw = framework ?? s.framework
-  if (fw !== 'playwright-ts' && fw !== 'playwright-js') requireFeature('frameworks')
-  // Page objects (and the login setup that goes with them) are Pro.
-  const pro = can('pageObjects')
-  return { ...s, framework: fw, pageObjects: s.pageObjects && pro, dataDriven: s.dataDriven && pro, reuseLogin: s.reuseLogin && pro }
+  return { ...s, framework: fw }
 }
 
 export async function script(sessionId: ID, useAi: boolean, framework?: ScriptFramework) {

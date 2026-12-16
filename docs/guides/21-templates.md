@@ -38,5 +38,3 @@ To use a template by default, choose it as the **Defect template** in [Settings 
 ## Report branding
 
 Under **Report branding and layout**, set the **Logo**, **Company name**, **Report accent colour** and **Footer text**. All exported reports use them.
-
-Templates are part of Tracewise Team.

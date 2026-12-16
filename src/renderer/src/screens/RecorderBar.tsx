@@ -4,7 +4,7 @@ import { AppWindow, Camera, CheckCircle2, History, Keyboard, Link2, Loader2, Mes
 import type { NoteTag, Step } from '@shared/types'
 import { Tip } from '@/components/ui'
 import { api } from '@/lib/api'
-import { useFeature, useNow, useStore } from '@/lib/store'
+import { useNow, useStore } from '@/lib/store'
 import { cn, formatDuration, prettyAccel } from '@/lib/utils'
 import { localTranscript, useVoiceCommands, type VoiceFeedback, type VoiceMode } from '@/lib/voice'
 
@@ -24,14 +24,10 @@ export function RecorderBar() {
   const [tag, setTag] = useState<NoteTag>('problem')
   const [flash, setFlash] = useState<Step | null>(null)
   const input = useRef<HTMLInputElement>(null)
-  const voiceOk = useFeature('voiceNotes')
-  const replayOk = useFeature('instantReplay')
   const rec = useRef<MediaRecorder | null>(null)
   const [listening, setListening] = useState(false)
-  const handsFreeOk = useFeature('handsFree')
-  const realtimeOk = useFeature('realtimeVoice')
   const [said, setSaid] = useState<VoiceFeedback | null>(null)
-  const voiceMode: VoiceMode = settings?.voice.realtime.enabled && realtimeOk ? 'realtime' : settings?.voice.handsFree && handsFreeOk ? 'handsFree' : 'push'
+  const voiceMode: VoiceMode = settings?.voice.realtime.enabled ? 'realtime' : settings?.voice.handsFree ? 'handsFree' : 'push'
   const commands = useVoiceCommands(settings?.voice, voiceMode, setSaid)
   const toggleCommand = useRef(commands.toggle)
   toggleCommand.current = commands.toggle
@@ -209,13 +205,11 @@ export function RecorderBar() {
               <MessageSquarePlus />
             </button>
           </Tip>
-          {voiceOk && (
-            <Tip content={tip(listening ? 'Stop voice note' : 'Voice note', hk?.voice)}>
-              <button className={cn(btn, listening && 'bg-[#ff5a5f] text-white hover:bg-[#ff5a5f]')} onClick={() => void toggleVoice()} aria-label="Voice note" aria-pressed={listening}>
-                <Mic />
-              </button>
-            </Tip>
-          )}
+          <Tip content={tip(listening ? 'Stop voice note' : 'Voice note', hk?.voice)}>
+            <button className={cn(btn, listening && 'bg-[#ff5a5f] text-white hover:bg-[#ff5a5f]')} onClick={() => void toggleVoice()} aria-label="Voice note" aria-pressed={listening}>
+              <Mic />
+            </button>
+          </Tip>
           {!screen && <Tip content={tip('Assert: click an element', hk?.assert)}>
             <button className={cn(btn, recorder.assertMode && 'bg-[#6d5efc] text-white hover:bg-[#6d5efc]')} onClick={() => void api.recorder.toggleAssert()} aria-label="Assert element" aria-pressed={recorder.assertMode}>
               <CheckCircle2 />
@@ -238,13 +232,11 @@ export function RecorderBar() {
               <Camera />
             </button>
           </Tip>
-          {replayOk && (
-            <Tip content={tip(`Save instant replay (last ${settings?.capture.replayMinutes ?? 2} min)`, hk?.replay)}>
-              <button className={btn} onClick={() => void api.recorder.saveReplay()} aria-label="Save instant replay">
-                <History />
-              </button>
-            </Tip>
-          )}
+          <Tip content={tip(`Save instant replay (last ${settings?.capture.replayMinutes ?? 2} min)`, hk?.replay)}>
+            <button className={btn} onClick={() => void api.recorder.saveReplay()} aria-label="Save instant replay">
+              <History />
+            </button>
+          </Tip>
           <Tip content={tip(paused ? 'Resume' : 'Pause', hk?.pause)}>
             <button className={btn} onClick={() => void (paused ? api.recorder.resume() : api.recorder.pause())} aria-label={paused ? 'Resume' : 'Pause'}>
               {paused ? <Play /> : <Pause />}

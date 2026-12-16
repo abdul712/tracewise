@@ -8,7 +8,6 @@ import { captureLogs } from './diagnostics'
 import { flushDb, openDb } from './db'
 import { runHeadless } from './headless'
 import { registerIpc } from './ipc'
-import { validateOnline } from './license'
 import { handleMediaProtocol, registerMediaScheme } from './media'
 import { handleModelsProtocol } from './speech'
 import { applyNetworkSettings } from './network'
@@ -17,7 +16,7 @@ import { RecorderEngine } from './recorder/core'
 import { applyRetention } from './retention'
 import { getSecret, hasSecret, setSecret } from './secrets'
 import { getSettings, onSettingsChange } from './settings'
-import { pro } from './pro'
+import { ext } from './features'
 import { initUpdater } from './updater'
 import { startWebhooks } from './webhooks'
 import { broadcast, createMainWindow, getBarWindow, isAppUrl, setBarExpanded, showMainWindow } from './windows'
@@ -79,7 +78,7 @@ function handleDeepLink(raw: string) {
   } else if (route === 'session') {
     const id = url.pathname.split('/').filter(Boolean).pop()
     if (id && /^[\w-]{1,64}$/.test(id)) showMainWindow(`/session/${id}`)
-  } else pro.deepLink?.(route, url, { engine, broadcast })
+  } else ext.deepLink(route, url, { engine, broadcast })
 }
 
 function startDesktop() {
@@ -197,12 +196,11 @@ function startDesktop() {
     createMainWindow()
     initUpdater()
     startWebhooks()
-    pro.start?.({ engine, broadcast })
+    ext.start({ engine, broadcast })
     applyRetention()
     setInterval(applyRetention, 6 * 60 * 60 * 1000)
     void startApiServer()
     void loadPlugins()
-    void validateOnline().then((info) => broadcast('license:changed', info))
     const link = process.argv.find((a) => a.startsWith('tracewise://'))
     if (link) handleDeepLink(link)
 

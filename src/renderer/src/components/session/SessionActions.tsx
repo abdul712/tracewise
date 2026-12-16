@@ -6,7 +6,7 @@ import type { ExportFormat, SessionBundle } from '@shared/api'
 import { INTEGRATIONS, TESTMGMT_IDS } from '@shared/integrations'
 import type { DocsKind, TestMgmtKind } from '@shared/types'
 import { api } from '@/lib/api'
-import { useFeature, useStore } from '@/lib/store'
+import { useStore } from '@/lib/store'
 import { cn, errorMessage } from '@/lib/utils'
 import { Button, Dialog, Field, Input, Select } from '../ui'
 
@@ -17,7 +17,6 @@ const LANGUAGES = ['Spanish', 'French', 'German', 'Portuguese', 'Italian', 'Dutc
 
 export function SessionActions({ bundle, onDefect, onDeleted, onChanged }: { bundle: SessionBundle; onDefect(): void; onDeleted(): void; onChanged(): void }) {
   const { settings } = useStore()
-  const exportAll = useFeature('exportAll')
   const [busy, setBusy] = useState<string | null>(null)
   const [exporters, setExporters] = useState<{ key: string; name: string; extension: string }[]>([])
   const [dialog, setDialog] = useState<null | 'translate' | 'email' | 'testmgmt' | 'share'>(null)
@@ -64,14 +63,14 @@ export function SessionActions({ bundle, onDefect, onDeleted, onChanged }: { bun
             <DropdownMenu.Item className={item} onSelect={() => void exp('html')}>
               <Code2 /> HTML
             </DropdownMenu.Item>
-            <DropdownMenu.Item className={item} disabled={!exportAll} onSelect={() => void exp('docx')}>
-              <FileText /> Word {!exportAll && <span className="ml-auto text-[10px] text-accent">PRO</span>}
+            <DropdownMenu.Item className={item} onSelect={() => void exp('docx')}>
+              <FileText /> Word
             </DropdownMenu.Item>
-            <DropdownMenu.Item className={item} disabled={!exportAll} onSelect={() => void exp('xlsx')}>
-              <FileSpreadsheet /> Excel {!exportAll && <span className="ml-auto text-[10px] text-accent">PRO</span>}
+            <DropdownMenu.Item className={item} onSelect={() => void exp('xlsx')}>
+              <FileSpreadsheet /> Excel
             </DropdownMenu.Item>
-            <DropdownMenu.Item className={item} disabled={!exportAll} onSelect={() => void exp('csv')}>
-              <FileSpreadsheet /> CSV {!exportAll && <span className="ml-auto text-[10px] text-accent">PRO</span>}
+            <DropdownMenu.Item className={item} onSelect={() => void exp('csv')}>
+              <FileSpreadsheet /> CSV
             </DropdownMenu.Item>
             <DropdownMenu.Item className={item} onSelect={() => setDialog('translate')}>
               <Languages /> Translated report…
@@ -323,16 +322,13 @@ function TestMgmtDialog({ open, onOpenChange, sessionId, kinds }: { open: boolea
 
 function ShareDialog({ open, onOpenChange, bundle, onChanged }: { open: boolean; onOpenChange(v: boolean): void; bundle: SessionBundle; onChanged(): void }) {
   const { settings } = useStore()
-  const sharing = useFeature('sharing')
   const [isPublic, setPublic] = useState(false)
   const [busy, setBusy] = useState(false)
   const url = bundle.session.sharedUrl
   const signedIn = Boolean(settings?.team.user)
   return (
     <Dialog open={open} onOpenChange={onOpenChange} title="Share session" description="Upload a redacted copy to your team server. Teammates can view it and comment on steps for the debrief.">
-      {!sharing ? (
-        <p className="text-[13px] text-muted">Session sharing is part of Tracewise Team.</p>
-      ) : !signedIn ? (
+      {!signedIn ? (
         <p className="text-[13px] text-muted">Sign in to your team in Settings → Team to share sessions.</p>
       ) : (
         <div className="flex flex-col gap-3">

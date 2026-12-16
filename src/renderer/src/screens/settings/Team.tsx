@@ -2,16 +2,14 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { CloudDownload, CloudUpload, LogOut, UserPlus } from 'lucide-react'
 import type { Role } from '@shared/types'
-import { Gate } from '@/components/Gate'
 import { Badge, Button, Card, Field, Input, Select } from '@/components/ui'
 import { api } from '@/lib/api'
-import { useFeature, useStore } from '@/lib/store'
+import { useStore } from '@/lib/store'
 import { errorMessage } from '@/lib/utils'
 import { Row, Section } from './shared'
 
 export function TeamSection() {
   const { settings, update, policy } = useStore()
-  const sso = useFeature('sso')
   const t = settings!.team
   const [server, setServer] = useState(t.serverUrl)
   const [mode, setMode] = useState<'signin' | 'register'>('signin')
@@ -42,7 +40,7 @@ export function TeamSection() {
   }
 
   return (
-    <Gate feature="teamWorkspace" title="Team workspaces are in Tracewise Team" body="Share projects, templates, prompts and masking rules; give people roles; share sessions and collect guest reports through your own team server.">
+    <>
       <Section title="Team server" description="A self-hosted Tracewise Team server (see server/README.md). It stores shared settings, shared sessions, guest reports and the audit log.">
         <Card className="divide-y divide-line">
           <Row label="Server URL" hint={policy?.teamServerUrl ? 'Set by your administrator' : undefined}>
@@ -105,8 +103,8 @@ export function TeamSection() {
               <div className="mb-1.5 text-[12px] font-medium text-muted">Single sign-on</div>
               <div className="flex gap-2">
                 <Input value={workspace} onChange={(e) => setWorkspace(e.target.value)} placeholder="Workspace (e.g. acme-qa)" className="w-60" aria-label="Workspace for SSO" />
-                <Button disabled={!sso || !workspace} onClick={() => void run('sso', () => api.team.signInSso(workspace), 'Continue in your browser')}>
-                  Sign in with SSO {!sso && <Badge tone="accent">Enterprise</Badge>}
+                <Button disabled={!workspace} onClick={() => void run('sso', () => api.team.signInSso(workspace), 'Continue in your browser')}>
+                  Sign in with SSO
                 </Button>
               </div>
             </div>
@@ -176,6 +174,6 @@ export function TeamSection() {
           </Section>
         </>
       )}
-    </Gate>
+    </>
   )
 }

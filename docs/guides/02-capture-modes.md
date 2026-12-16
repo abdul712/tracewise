@@ -39,5 +39,3 @@ On macOS, give Tracewise two permissions the first time:
 > **Note:** Screen mode records keystrokes as "Type …" steps. To record "Type text" without the characters, turn off **Record keystrokes in screen mode** in Settings → Capture.
 
 > **Important:** Screen-mode sessions cannot be replayed or turned into automated scripts, because they contain screen positions, not page elements.
-
-Screen mode is part of Tracewise Pro.

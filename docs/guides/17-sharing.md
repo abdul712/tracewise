@@ -27,4 +27,4 @@ Click **Email report…**, enter the address in **To** and click **Send**. Set u
 
 Click **Publish to …** to create a page in Confluence, Notion or SharePoint. Connect the tool in Integrations first.
 
-Share links and publishing are part of Tracewise Team. Email is part of Pro.
+Share links need a [team server](guide:team).

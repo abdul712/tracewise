@@ -7,8 +7,7 @@ import { defectToMarkdown } from '@shared/defect'
 import { INTEGRATIONS, TRACKER_IDS } from '@shared/integrations'
 import type { Defect, DefectDraft, DuplicateCandidate, MediaItem, Severity, TrackerKind } from '@shared/types'
 import { api } from '@/lib/api'
-import { useFeature, useStore } from '@/lib/store'
-import { EditionBadge } from './Gate'
+import { useStore } from '@/lib/store'
 import { cn, errorMessage } from '@/lib/utils'
 import { Annotator } from './Annotator'
 import { Badge, Button, Dialog, Field, Input, Select, Spinner, Textarea } from './ui'
@@ -51,7 +50,6 @@ export function DefectComposer({
     () => (TRACKER_IDS as TrackerKind[]).filter((k) => settings?.integrations[k]?.enabled && settings.integrations[k]?.hasSecret).map((kind) => ({ kind })),
     [settings],
   )
-  const dupOk = useFeature('duplicates')
   const [dups, setDups] = useState<DuplicateCandidate[] | null>(null)
   const [checking, setChecking] = useState(false)
   const [priority, setPriority] = useState('')
@@ -75,7 +73,7 @@ export function DefectComposer({
   // Check automatically once the draft and tracker are ready.
   useEffect(() => {
     setDups(null)
-    if (open && dupOk && draft && tracker && project && !existing) void checkDuplicates()
+    if (open && draft && tracker && project && !existing) void checkDuplicates()
   }, [open, tracker, project, Boolean(draft)]) // eslint-disable-line react-hooks/exhaustive-deps
   const step = bundle.steps.find((s) => s.id === (stepId ?? existing?.stepId)) ?? null
   const screenshots = useMemo(() => {
@@ -359,17 +357,11 @@ export function DefectComposer({
                   <span className="flex items-center gap-1.5 text-[12px] font-medium text-muted">
                     <Copy className="size-3.5" /> Possible duplicates
                   </span>
-                  {dupOk ? (
-                    <Button size="sm" variant="ghost" loading={checking} onClick={() => void checkDuplicates()}>
-                      Check again
-                    </Button>
-                  ) : (
-                    <EditionBadge feature="duplicates" />
-                  )}
+                  <Button size="sm" variant="ghost" loading={checking} onClick={() => void checkDuplicates()}>
+                    Check again
+                  </Button>
                 </div>
-                {!dupOk ? (
-                  <p className="text-[11.5px] text-subtle">Pro checks your tracker for open issues like this one before you file.</p>
-                ) : checking && !dups ? (
+                {checking && !dups ? (
                   <p className="text-[12px] text-muted">Searching open issues…</p>
                 ) : dups && dups.length === 0 ? (
                   <p className="text-[12px] text-pass">No similar open issues found.</p>

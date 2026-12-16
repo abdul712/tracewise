@@ -26,5 +26,3 @@ Each test case has a title, preconditions, numbered steps and an expected result
 5. Click **Push**.
 
 Tracewise creates the test cases and a test run with the results of this session.
-
-> **Note:** Pushing to test management is part of Tracewise Pro.

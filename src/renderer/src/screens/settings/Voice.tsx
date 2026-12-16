@@ -4,7 +4,6 @@ import { Download, Trash2 } from 'lucide-react'
 import { SPEECH_MODELS, type SpeechDownloadProgress, type SpeechModelStatus } from '@shared/speech'
 import type { RealtimeVoiceProvider } from '@shared/types'
 import { COMMAND_EXAMPLES } from '@shared/voice'
-import { Gate } from '@/components/Gate'
 import { Badge, Button, Card, Input, Select, Switch } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
@@ -146,7 +145,7 @@ export function VoiceSection() {
         </Section>
       )}
 
-      <Gate feature="voiceAgent" title="The voice agent is in Tracewise Pro" body="Say what you want in your own words (“log in as the standard user and add two items to the cart”) and an AI model works out the steps. Uses the Voice agent model in Settings → AI models.">
+      <>
         <Section title="Voice agent" description="Requests the built-in commands do not understand go to an AI model (Settings → AI models → Voice agent) that reads the page and works out the steps. Every step is recorded as usual.">
           <Card className="divide-y divide-line">
             <Row label="Understand free-form requests" hint="Without a model, only the built-in commands work.">
@@ -154,9 +153,9 @@ export function VoiceSection() {
             </Row>
           </Card>
         </Section>
-      </Gate>
+      </>
 
-      <Gate feature="handsFree" title="Hands-free voice is in Tracewise Pro">
+      <>
         <Section title="Hands-free" description="Press the voice button once and keep talking. Each phrase runs after a short pause; press the button again to stop listening.">
           <Card className="divide-y divide-line">
             <Row label="Listen continuously">
@@ -172,9 +171,9 @@ export function VoiceSection() {
             </Row>
           </Card>
         </Section>
-      </Gate>
+      </>
 
-      <Gate feature="realtimeVoice" title="Realtime voice is in Tracewise Pro">
+      <>
         <Section
           title="Realtime voice (speech-to-speech)"
           description="Talk to a speech-to-speech model that hears you, acts in the page through Tracewise's commands and can answer out loud. You pay the service directly: add its API key in Settings → Integrations (Realtime voice)."
@@ -218,7 +217,7 @@ export function VoiceSection() {
             </Row>
           </Card>
         </Section>
-      </Gate>
+      </>
     </>
   )
 }

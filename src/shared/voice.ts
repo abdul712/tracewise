@@ -4,7 +4,7 @@ import type { NoteTag } from './types'
  * Voice and typed commands for the recorder.
  *
  * A small, deterministic grammar ("click Sign in", "type standard user into Username",
- * "verify text Products"). It needs no AI and works offline; the Pro voice agent builds
+ * "verify text Products"). It needs no AI and works offline; the voice agent builds
  * on the same commands for free-form requests.
  */
 

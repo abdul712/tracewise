@@ -35,7 +35,7 @@ Press [[Ctrl+Shift+V]] to start speaking, and press it again to stop. The note i
 
 To have Tracewise act on what you say instead, see [Voice commands](guide:voice-commands).
 
-> **Note:** Voice notes are part of Tracewise Pro. The first time, your operating system asks for microphone access.
+> **Note:** The first time, your operating system asks for microphone access.
 
 ## Custom metadata
 

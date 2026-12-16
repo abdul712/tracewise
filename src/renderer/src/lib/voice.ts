@@ -16,9 +16,9 @@ export interface VoiceFeedback {
 
 /**
  * Voice commands in the recorder bar.
- * push: press to talk, press again to run (Community).
- * handsFree: listen continuously, run each phrase after a pause (Pro).
- * realtime: stream to a speech-to-speech service with the tester's key (Pro).
+ * push: press to talk, press again to run.
+ * handsFree: listen continuously, run each phrase after a pause.
+ * realtime: stream to a speech-to-speech service with the tester's key.
  */
 export function useVoiceCommands(voice: VoiceSettings | undefined, mode: VoiceMode, onFeedback: (f: VoiceFeedback) => void) {
   const [status, setStatus] = useState<VoiceStatus>('idle')

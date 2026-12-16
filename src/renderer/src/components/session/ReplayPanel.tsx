@@ -7,7 +7,6 @@ import type { Run, RunStatus } from '@shared/types'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
 import { cn, errorMessage, relativeTime } from '@/lib/utils'
-import { Gate } from '../Gate'
 import { Badge, Button, Card, Field, Input, Select, Spinner, Switch } from '../ui'
 
 export const RUN_TONE: Record<RunStatus, 'pass' | 'fail' | 'warn' | 'neutral' | 'info'> = {
@@ -72,7 +71,7 @@ export function ReplayPanel({ bundle, live, onChanged }: { bundle: SessionBundle
   const stepIndex = new Map(bundle.steps.map((s) => [s.id, s]))
 
   return (
-    <Gate feature="replay" title="Replay verification is in Pro" body="Pro replays the recorded flow to prove the generated test passes, and flags steps that pass only some of the time.">
+    <>
       <div className="grid h-full min-h-0 grid-cols-[300px_1fr]">
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto border-r border-line p-4">
           <Card className="flex flex-col gap-3 p-3">
@@ -218,6 +217,6 @@ export function ReplayPanel({ bundle, live, onChanged }: { bundle: SessionBundle
           )}
         </div>
       </div>
-    </Gate>
+    </>
   )
 }

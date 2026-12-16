@@ -27,5 +27,3 @@ Tracewise creates a branch with one commit that contains the tests and CI file, 
 The exported project contains CI files for GitHub Actions, GitLab CI, Bitbucket Pipelines, Jenkins and Azure Pipelines. Add the values from `.env.example` as secrets in your CI system.
 
 To start a Jenkins job, connect Jenkins in Integrations.
-
-Pull requests are part of Tracewise Pro.

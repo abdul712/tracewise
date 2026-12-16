@@ -2,8 +2,6 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { CheckCircle2, ExternalLink, Search, XCircle } from 'lucide-react'
 import { CATEGORY_LABEL, INTEGRATIONS, type IntegrationCategory, type IntegrationDef } from '@shared/integrations'
-import { FEATURES } from '@shared/editions'
-import { EditionBadge } from '@/components/Gate'
 import { Badge, Button, Card, Field, Input, Select } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
@@ -63,7 +61,6 @@ function IntegrationCard({ def }: { def: IntegrationDef }) {
   const [busy, setBusy] = useState(false)
   const connected = Boolean(state?.enabled && (!def.secret || state.hasSecret))
   const missing = def.fields.filter((f) => f.required && !values[f.key]?.trim())
-  const feature = def.edition === 'pro' ? (def.categories.includes('testmgmt') ? 'testManagement' : def.categories.includes('tracker') ? 'extraTrackers' : def.categories.includes('observability') ? 'observability' : def.id === 'email' ? 'email' : 'pullRequests') : def.edition === 'team' ? (def.categories.includes('messaging') ? 'messaging' : 'docs') : null
 
   async function save() {
     setBusy(true)
@@ -91,7 +88,6 @@ function IntegrationCard({ def }: { def: IntegrationDef }) {
           <div className="flex flex-wrap items-center gap-1.5 text-[13.5px] font-medium">
             {def.name}
             {connected ? <Badge tone="pass">Connected</Badge> : state?.enabled ? <Badge tone="warn">Incomplete</Badge> : null}
-            {feature && feature in FEATURES && <EditionBadge feature={feature as keyof typeof FEATURES} />}
           </div>
           <p className="mt-0.5 text-[12.5px] text-muted">{def.blurb}</p>
           <div className="mt-1 flex flex-wrap gap-1">

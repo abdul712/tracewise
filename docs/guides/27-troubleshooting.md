@@ -25,7 +25,6 @@ Give Tracewise **Screen Recording** and **Accessibility** permission, and then r
 
 ## There is no video
 
-- Video needs Tracewise Pro.
 - The first video downloads an encoder. Check your internet connection or proxy.
 - For a full video, turn on **Record the whole session as video** in [Settings → Capture](#/settings/capture).
 
@@ -71,4 +70,4 @@ No. `data-testid` attributes make scripts more stable, but they are optional.
 On your computer, encrypted. Nothing leaves it unless you share, file, upload or use a cloud AI model.
 
 **Can I use it offline?**
-Yes, without cloud AI and integrations. A paid license needs a check online every 7 days.
+Yes, without cloud AI and integrations.

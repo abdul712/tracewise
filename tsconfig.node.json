@@ -12,7 +12,7 @@
     "composite": true,
     "types": ["node"],
     "baseUrl": ".",
-    "paths": { "@shared/*": ["src/shared/*"], "@main/*": ["src/main/*"], "@pro": ["src/main/pro-stub.ts"] }
+    "paths": { "@shared/*": ["src/shared/*"], "@main/*": ["src/main/*"] }
   },
   "include": ["electron.vite.config.ts", "vitest.config.ts", "src/main/**/*", "src/preload/**/*", "src/shared/**/*", "tests/**/*"]
 }

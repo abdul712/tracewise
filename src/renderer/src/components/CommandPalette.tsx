@@ -97,7 +97,7 @@ export function CommandPalette({ open, onOpenChange, onNewSession }: { open: boo
                 <Command.Item className={item} onSelect={() => run(() => navigate('/sessions?ask=1'))} keywords={['ask', 'search', 'question']}>
                   <Search /> Ask across sessions
                 </Command.Item>
-                {['ai', 'integrations', 'capture', 'projects', 'templates', 'team', 'license', 'platform', 'enterprise', 'appearance'].map((s) => (
+                {['ai', 'integrations', 'capture', 'projects', 'templates', 'team', 'platform', 'enterprise', 'appearance'].map((s) => (
                   <Command.Item key={s} className={item} onSelect={() => run(() => navigate(`/settings/${s}`))} keywords={['settings', s]}>
                     <Settings /> Settings · {s === 'ai' ? 'AI models' : s.charAt(0).toUpperCase() + s.slice(1)}
                   </Command.Item>

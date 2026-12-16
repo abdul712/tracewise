@@ -34,7 +34,7 @@ export const AI_TASKS: { task: AiTask; label: string; hint: string }[] = [
   { task: 'heal', label: 'Locator healing', hint: 'Fixes broken locators during replay' },
   { task: 'search', label: 'Session search', hint: 'Answers questions across sessions' },
   { task: 'translate', label: 'Report translation', hint: 'Rewrites reports in another language' },
-  { task: 'voice', label: 'Voice agent (Pro)', hint: 'Turns free-form requests into steps; a fast model works well' },
+  { task: 'voice', label: 'Voice agent', hint: 'Turns free-form requests into steps; a fast model works well' },
 ]
 
 const route = (maxTokens: number, timeoutMs = 120_000): TaskRoute => ({

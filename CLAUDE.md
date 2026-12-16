@@ -1,55 +1,55 @@
 # Tracewise
 
-Electron desktop app that records a manual test session (Playwright browser, embedded WebView or whole screen) and produces test cases, reports, tracker defects and automated tests (Playwright, Cypress, Selenium). It is open-core: this public repo is the Community edition (AGPL-3.0). Paid code lives in `pro/`, a separate private repo cloned into the checkout and git-ignored here, bundled as `@pro` in the Pro build. Editions are gated in `@shared/editions`; the Team server is `pro/server/`.
+Electron desktop app that records a manual test session (Playwright browser, embedded WebView or whole screen) and produces test cases, reports, tracker defects and automated tests (Playwright, Cypress, Selenium). It is fully open source (AGPL-3.0) with every feature in one build: no editions, license keys or trials. The feature modules live in `src/main/extension/`; the self-hosted Team server is `server/`.
 
-Docs: product spec `docs/SPEC.md` · in-app user guides `docs/guides/*.md` · spec coverage `docs/status.md` · architecture `docs/architecture.md` · REST/CLI/MCP/plugins `docs/platform.md` · enterprise `docs/enterprise.md` · open-core split `docs/architecture.md#community-and-pro-builds-open-core` · pro package `pro/README.md` · website `website/` · `CONTRIBUTING.md`, `CLA.md`, `SECURITY.md`.
+Docs: product spec `docs/SPEC.md` · in-app user guides `docs/guides/*.md` · spec coverage `docs/status.md` · architecture `docs/architecture.md` · REST/CLI/MCP/plugins `docs/platform.md` · enterprise `docs/enterprise.md` · feature modules `docs/architecture.md#feature-modules` · Team server `server/README.md` · website `website/` · `CONTRIBUTING.md`, `CLA.md`, `SECURITY.md`.
 
 ## Commands
 
 - `npm run dev`: run with hot reload
 - `npm test`: Vitest unit tests (`tests/`)
 - `npm run typecheck`: main+shared (`tsconfig.node.json`) and renderer (`tsconfig.web.json`)
-- `npm run test:e2e`: build, then `e2e/smoke.mjs` (local page). `npm run test:voice`: voice and typed commands (`e2e/voice.mjs`; `VOICE_WAV=…` adds real speech through a fake microphone). `npm run test:community` builds Community and adds the edition checks. `SHOTS_DIR=…` keeps screenshots and reports.
-- `npm run build:community` / `dist:community`: Community build and installers (`electron-builder.yml`, GitHub Releases)
-- Pro (needs `pro/`): `npm run test:pro` (unit + typecheck), `test:sauce` (full saucedemo.com run), `test:server` (Team server, Node ≥22.13), `dist:pro` (`pro/electron-builder.yml`)
+- `npm run test:e2e`: build, then `e2e/smoke.mjs` (local page). `npm run test:voice`: voice and typed commands (`e2e/voice.mjs`; `VOICE_WAV=…` adds real speech through a fake microphone). `SHOTS_DIR=…` keeps screenshots and reports.
+- `npm run dist`: installers (`electron-builder.yml`, GitHub Releases)
+- `npm run test:sauce`: full saucedemo.com run (`e2e/saucedemo.mjs`). `npm run test:server`: Team server tests (`server/`, Node ≥22.13)
 
 ## Layout
 
 ```
-src/shared/      types.ts, api.ts (IPC contract), defaults.ts, editions.ts, integrations.ts (connector catalog),
-                 codegen/ (plan → playwright + project scaffolds/CI; registerGenerator for more), locators, testcases,
+src/shared/      types.ts, api.ts (IPC contract), defaults.ts, integrations.ts (connector catalog),
+                 codegen/ (plan → playwright + project scaffolds/CI; cypress, selenium via register.ts; registerGenerator for more), locators, testcases,
                  report, defect (templates, markdown/ADF/HTML), redact, guides.ts (front matter, Markdown → HTML, search),
                  voice.ts (command grammar), speech.ts (local speech model catalog)
 src/main/        index.ts (desktop + headless --cli/--mcp + tracewise:// deep links), ipc.ts (handler registry),
-                 pro.ts (ProExtension contract, ProOnlyError) + pro-stub.ts (Community: null)
+                 features.ts (Extension contract: `ext`, canDo/requirePermission)
                  recorder/ core.ts + drivers/{browser,embedded}.ts + capture.js/checks.js (injected, ?raw)
                    + commands.ts (voice/typed commands → trusted input via driver.input)
                    + jpeg.ts + pagechecks.ts (visual/axe/perf)
                  ai/ gateway (routing, fallback, budget, transcribe) + providers (Anthropic SDK, Bedrock SDK, OpenAI-compatible)
-                 integrations/ base, trackers/ (jira, github, linear + pro lookup), test
+                 integrations/ base, trackers/ (jira, github, linear + extension trackers), test
                  artifacts.ts (defects, cases, scripts, AI extras), share.ts (exports, guardExport),
-                 exports.ts (pdf/html/md/csv; docx/xlsx via pro), license.ts (BUILD, Community refusals), plugins.ts,
+                 exports.ts (pdf/html/md/csv; docx/xlsx via extension), plugins.ts,
                  api-server.ts (local REST), headless.ts (CLI + MCP), events.ts (domain bus),
                  webhooks.ts, audit.ts, policy.ts, network.ts, retention.ts, updater.ts, crash.ts, diagnostics.ts,
                  menu.ts (macOS menu; Help opens guides), speech.ts (model downloads, tw-models://)
+                 extension/ index.ts (wires the modules), office, share, replay, runs, sync, notify, team,
+                   voice/{agent, realtime (OpenAI Realtime, Gemini Live, Phonic)}, recorder/{video,ffmpeg,screen},
+                   integrations/{testmgmt,repos,docs,messaging,observability,5 trackers}, integration-tests
 src/renderer/    screens/ (Home, Sessions, Session, Defects, Suites, Reports, Settings + settings/*, RecorderBar,
-                 ScreenCapture, Help), components/ (session/*, DefectComposer, Annotator, Gate, HelpLink, Tour…),
+                 ScreenCapture, Help), components/ (session/*, DefectComposer, Annotator, HelpLink, Tour…),
                  lib/{speech.ts, speech.worker.ts (Transformers.js), voice.ts (push-to-talk, hands-free, realtime)},
                  guides/ (bundles docs/guides via import.meta.glob ?raw), lib/{store.tsx,tour.ts}, i18n/
-pro/             PRIVATE repo (git-ignored). main/index.ts (ProExtension), office, share, replay, runs, sync, notify, team,
-                 voice/{agent (voice agent), realtime (OpenAI Realtime, Gemini Live, Phonic)},
-                 recorder/{video,ffmpeg,screen}, integrations/{testmgmt,repos,docs,messaging,observability,5 trackers},
-                 shared/codegen (cypress, selenium, register), server/ (Team server), e2e/saucedemo.mjs, EULA.txt
+server/          Team server (Hono, node:sqlite): workspaces, roles, SSO, shares, guest portal, audit, update mirror
+e2e/             smoke.mjs, voice.mjs, saucedemo.mjs
 sdk/             @tracewise/plugin-sdk types + example plugin (Apache-2.0)
-website/         static site: index, pricing, download, license, refunds, privacy
+website/         static site: index, pricing (free), download, license, privacy
 ```
 
 ## Conventions
 
 - **New IPC method:** add it to `TracewiseApi` and `API_METHODS` in `src/shared/api.ts`, then implement it in `handlers` in `src/main/ipc.ts`. Startup throws if a handler is missing. New push events go in `EventChannel` and the preload `EVENTS`.
-- **Open core:** `src/` must never import from `pro/`. Core reaches paid code only through `pro` in `src/main/pro.ts` (`ProExtension`: handlers, start, deepLink, video, screenDriver, trackers, integrationTests, exportFormats, observabilityLinks, runs, voice, permissions). Register a Community fallback in `ipc.ts` with `proOnly('…')`; `pro.handlers` override it. Read `pro` inside functions only (import cycle). Pro code imports core via `@main/…` and `@shared/…`. Extra codegen frameworks use `registerGenerator`. Prices live in `PLANS`/`REFUND_DAYS` (website must match, `tests/website.test.ts`).
-- **Paid features:** add the feature to `FEATURES` in `@shared/editions`. Gate it in main with `requireFeature()` / `can()` and in the UI with `<Gate>` / `useFeature()`. Development builds unlock everything (`status: 'dev'`). Set `TRACEWISE_LICENSE_ENFORCE=1` to test gating.
-- **Integrations:** add an entry to `@shared/integrations` (fields, secret, edition). The settings card is generated from it. Secrets live in the keychain as `integration:<id>`. Implement the connector under `src/main/integrations/` and add its test to `integrations/test.ts`.
+- **Feature modules:** `src/main/extension/` plugs into the core only through `ext` in `src/main/features.ts` (`Extension`: handlers, start, deepLink, video, screenDriver, trackers, integrationTests, exportFormats, observabilityLinks, runs, voice, permissions). Its `handlers` merge over the core's per method. Read `ext` inside functions only (import cycle). Extension code imports core via `@main/…` and `@shared/…`. Extra codegen frameworks use `registerGenerator`. There are no editions or feature gates: do not add paywalls, license checks or upgrade prompts.
+- **Integrations:** add an entry to `@shared/integrations` (fields, secret, categories). The settings card is generated from it. Secrets live in the keychain as `integration:<id>`. Implement the connector under `src/main/integrations/` and add its test to `integrations/test.ts`.
 - **Secrets never reach the renderer.** Settings only carry `hasKey` / `hasSecret`.
 - **Redaction:** anything sent to AI, exported, shared or uploaded goes through `redactText` / `redactDeep`.
 - **Every AI feature needs a deterministic fallback** that works offline.
@@ -69,20 +69,16 @@ website/         static site: index, pricing, download, license, refunds, privac
 | `TRACEWISE_USER_DATA` | Isolated profile directory (tests) |
 | `TRACEWISE_CDP_PORT` | Expose the recorded browser over CDP (e2e only) |
 | `TRACEWISE_POLICY` | Override the admin policy file path |
-| `TRACEWISE_LICENSE_ENFORCE` | Enforce licensing in development builds |
-| `TRACEWISE_BUILD` | Build time: `community` forces the Community build even when `pro/` exists |
-| `MAIN_VITE_BUILD` | Set by the build config (`pro` / `community`); read via `BUILD` in `license.ts` |
-| `MAIN_VITE_UPDATE_URL` | Build time: override the update feed (Pro default `https://downloads.tracewise.app/pro`) |
-| `MAIN_VITE_LICENSE_PUBLIC_KEY`, `MAIN_VITE_LICENSE_SERVER` | Build time: license verification key and server |
+| `MAIN_VITE_UPDATE_URL` | Build time: override the update feed (default GitHub Releases) |
 | `MAIN_VITE_APTABASE_KEY`, `MAIN_VITE_SENTRY_DSN` | Build time: opt-in analytics and crash reports |
 | `GH_TOKEN`, `AZURE_*` / `CSC_*`, `APPLE_*` | Release publishing and signing |
-| Server: `JWT_SECRET`, `PUBLIC_URL`, `LICENSE_PRIVATE_KEY(_FILE)`, `ADMIN_TOKEN`, `PADDLE_WEBHOOK_SECRET`, `LEMONSQUEEZY_WEBHOOK_SECRET`, `UPDATES_DIR`, `SMTP_*`, `MACHINES_PER_SEAT` (default 3) | See `pro/server/README.md` |
+| Server: `JWT_SECRET`, `PUBLIC_URL`, `TRUST_PROXY`, `DATABASE_PATH`, `ALLOW_SIGNUP`, `UPDATES_DIR` | See `server/README.md` |
 
 ## Storage (userData)
 
 - `vault.key`: data key, wrapped by the keychain
 - `tracewise.db.enc`: encrypted SQLite (sessions, steps, events, defects, media, runs, suites, usage, audit)
 - `media/<session>/<id>.bin`: encrypted screenshots, video, clips, audio, HAR and trace, served as `tw-media://<id>` with range support
-- `secrets.json`, `settings.json`, `license.bin`
+- `secrets.json`, `settings.json` (`license.bin` from older versions is no longer read)
 - `plugins/`
 - `models/<id>/`: downloaded local speech models (Moonshine, Whisper)

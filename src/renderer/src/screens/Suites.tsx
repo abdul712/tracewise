@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { GitPullRequest, Layers, Play, Plus, Trash2, X } from 'lucide-react'
 import type { Project, Run, Session, Suite } from '@shared/types'
-import { Gate } from '@/components/Gate'
 import { PageHeader } from '@/components/PageHeader'
 import { RUN_TONE } from '@/components/session/ReplayPanel'
 import { PullRequestDialog } from '@/components/session/PullRequestDialog'
@@ -76,7 +75,7 @@ export function SuitesScreen() {
           </Button>
         }
       />
-      <Gate feature="suites" title="Regression suites are in Pro" body="Group passed sessions into a suite that grows on its own, replay it in one click or from CI, and open one pull request with every test.">
+      <>
         {suites && suites.length === 0 ? (
           <EmptyState
             icon={<Layers />}
@@ -189,7 +188,7 @@ export function SuitesScreen() {
             </div>
           </div>
         )}
-      </Gate>
+      </>
       <NewSuiteDialog open={creating} onOpenChange={setCreating} projects={projects} onCreated={(s) => void load().then(() => setSelected(s.id))} />
       {suite && (
         <AddSessionsDialog

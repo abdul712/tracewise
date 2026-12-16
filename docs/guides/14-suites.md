@@ -33,5 +33,3 @@ The command ends with exit code 1 if the suite fails.
 ## Send a suite to your repository
 
 Click **Pull request** to put every test in the suite into one project and open a pull request. See [Pull requests and CI](guide:pull-requests).
-
-Regression suites are part of Tracewise Pro.

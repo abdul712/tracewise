@@ -53,16 +53,9 @@ Tracewise is a desktop app that opens a real Chrome or Edge window through Playw
 
 **Private by default.** Sessions are encrypted at rest with a key held in the OS keychain. Secrets are masked before any AI call, export or upload.
 
-## Editions
+## Free and open source
 
-| Edition | Price | What it adds |
-| --- | --- | --- |
-| **Community** | Free, open source (AGPL-3.0) | Browser and embedded recording, logs and checks, defects to Jira, GitHub and Linear, test cases, Playwright tests, PDF/HTML/Markdown/CSV reports, any AI model, REST API, CLI, MCP and plugins |
-| **Pro** | $99 per user per year, or $299 lifetime | Video and instant replay, voice notes, the voice agent and realtime voice, screen mode, replay and suites, Cypress and Selenium, five more trackers, test management, pull requests, Word and Excel, email |
-| **Team** | $199 per user per year | The self-hosted Team server: workspaces, roles, templates, two-way sync, Slack and Teams, sharing and dashboards |
-| **Enterprise** | Custom | SSO, audit log, admin policy, self-healing, fix verification, on-premises updates |
-
-This repository builds the **Community** edition. Paid features show a "See plans" message in it. The Pro build adds a private package (`pro/`) and unlocks with a license key. See [tracewise.app/pricing](https://tracewise.app/pricing). Each seat covers 3 devices, and there is a 14-day trial and a 14-day refund window.
+Every feature is in this repository and in every download: there are no paid editions, license keys, trials or seat limits. Teams that want shared workspaces, SSO and shared sessions run the open-source [Team server](server/README.md) themselves.
 
 ## Getting started
 
@@ -78,9 +71,10 @@ npm run dev          # start the app with hot reload
 | `npm run dev` | Run the app in development |
 | `npm test` | Unit tests (Vitest) |
 | `npm run test:e2e` | Build, then record a real session end to end against a local test page |
-| `npm run test:community` | Build the Community edition and run the smoke test |
+| `npm run test:voice` | Build, then check voice and typed commands |
+| `npm run test:server` | Team server tests (Node 22.13+) |
 | `npm run typecheck` | Type-check main, preload and renderer |
-| `npm run dist:community` | Build Community installers for the current OS (NSIS, MSI, portable, DMG, AppImage) |
+| `npm run dist` | Build installers for the current OS (NSIS, MSI, portable, DMG, AppImage) |
 
 ## Documentation
 
@@ -90,9 +84,10 @@ npm run dev          # start the app with hot reload
 - [Spec coverage: what's built and what's verified](docs/status.md)
 - [REST API, CLI, MCP server and plugins](docs/platform.md)
 - [Enterprise deployment](docs/enterprise.md)
-- [Website](website/) (pricing, license, refunds, privacy)
+- [Team server](server/README.md)
+- [Website](website/) (pricing, license, privacy)
 - [Contributing](CONTRIBUTING.md) and the [Contributor License Agreement](CLA.md)
 
 ## Licence
 
-The Community edition is open source under the [GNU AGPL v3.0](LICENSE). The plugin SDK in `sdk/` is under [Apache-2.0](sdk/LICENSE). Tracewise Pro, Team and Enterprise are proprietary and need a license key. Contributors sign the [CLA](CLA.md).
+Tracewise, including the Team server in `server/`, is open source under the [GNU AGPL v3.0](LICENSE). The plugin SDK in `sdk/` is under [Apache-2.0](sdk/LICENSE). Contributors sign the [CLA](CLA.md).

@@ -6,12 +6,9 @@ import { searchSessions } from './artifacts'
 import * as db from './db'
 import { bus } from './events'
 import { renderExport, type ExportFormat } from './exports'
-import { pro, ProOnlyError } from './pro'
+import { ext } from './features'
 
-const runs = () => {
-  if (!pro.runs) throw new ProOnlyError('Replay and regression suites')
-  return pro.runs
-}
+const runs = () => ext.runs
 import { getSecret, setSecret } from './secrets'
 import { getSettings } from './settings'
 

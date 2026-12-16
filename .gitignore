@@ -6,5 +6,5 @@ coverage/
 *.log
 .env
 *.tsbuildinfo
-# Private Pro package: its own repository (see CONTRIBUTING.md)
+# Old checkouts of the former private package (now merged into src/ and server/)
 /pro/

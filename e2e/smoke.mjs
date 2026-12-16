@@ -175,17 +175,13 @@ await new Promise((r) => setTimeout(r, 800))
 await win.screenshot({ path: join(shots, '15-help-guide-light.png') })
 console.log('help', help)
 
-// Edition: the build reports itself, and the Community build locks paid features with a pointer to Pro.
-const info = await win.evaluate(() => window.tracewise.app.info())
-const expected = process.env.TRACEWISE_BUILD === 'community' ? 'community' : 'pro'
-const edition = { reportsBuild: info.build === expected }
-if (info.build === 'community') {
-  await win.evaluate(() => (location.hash = '#/suites'))
-  await new Promise((r) => setTimeout(r, 600))
-  edition.suitesLocked = await win.getByRole('button', { name: 'See plans' }).first().isVisible()
-  edition.replayRefused = await win.evaluate((id) => window.tracewise.runs.replay(id).then(() => false, (e) => /Community build/.test(String(e))), sessions[0].id)
-  edition.trialRefused = await win.evaluate(() => window.tracewise.license.startTrial().then(() => false, (e) => /Tracewise Pro app/.test(String(e))))
-  await win.screenshot({ path: join(shots, '16-community-gate.png') })
+// Every feature is included: no plan prompts, no License settings, and formerly paid modules answer.
+await win.evaluate(() => (location.hash = '#/suites'))
+await new Promise((r) => setTimeout(r, 600))
+const edition = {
+  noPlanPrompt: !(await win.getByRole('button', { name: 'See plans' }).count()),
+  noLicenseApi: await win.evaluate(() => !('license' in window.tracewise)),
+  suitesAvailable: await win.evaluate(() => window.tracewise.suites.list().then(Array.isArray)),
 }
 console.log('edition', edition)
 
@@ -201,7 +197,7 @@ const checks = {
   'trace stored': Boolean(bundle.session.traceMediaId),
   'HAR stored': Boolean(bundle.session.harMediaId),
   ...Object.fromEntries(Object.entries(help).map(([k, v]) => [`help: ${k}`, v])),
-  ...Object.fromEntries(Object.entries(edition).map(([k, v]) => [`edition: ${k}`, v])),
+  ...Object.fromEntries(Object.entries(edition).map(([k, v]) => [`all features: ${k}`, v])),
 }
 for (const [k, v] of Object.entries(checks)) console.log(`${v ? 'PASS' : 'FAIL'}  ${k}`)
 console.log(`Screenshots: ${shots}`)

@@ -454,7 +454,7 @@ export interface Hotkeys {
   command: string
 }
 
-/** Speech-to-speech services for the Pro realtime voice mode (the tester's own API key). */
+/** Speech-to-speech services for the realtime voice mode (the tester's own API key). */
 export type RealtimeVoiceProvider = 'openai' | 'gemini' | 'phonic'
 
 export interface VoiceSettings {
@@ -466,13 +466,13 @@ export interface VoiceSettings {
   language: string
   /** Show what was heard before running it. */
   confirm: boolean
-  /** Pro: free-form requests ("log in as the standard user") go to the AI voice agent. */
+  /** Free-form requests ("log in as the standard user") go to the AI voice agent. */
   agent: boolean
-  /** Pro: listen continuously and act on each phrase after a pause. */
+  /** Listen continuously and act on each phrase after a pause. */
   handsFree: boolean
-  /** Pro: silence (ms) that ends a phrase in hands-free mode. */
+  /** Silence (ms) that ends a phrase in hands-free mode. */
   silenceMs: number
-  /** Pro: talk to a speech-to-speech model instead (needs that service's API key). */
+  /** Talk to a speech-to-speech model instead (needs that service's API key). */
   realtime: { enabled: boolean; provider: RealtimeVoiceProvider; model: string; voiceReplies: boolean }
 }
 
@@ -487,7 +487,6 @@ export interface PromptTemplate {
 
 export type ScriptFramework = 'playwright-ts' | 'playwright-js' | 'cypress' | 'selenium-java' | 'selenium-python' | 'selenium-csharp'
 
-export type Edition = 'community' | 'pro' | 'team' | 'enterprise'
 export type Role = 'tester' | 'lead' | 'admin'
 
 export interface Settings {
@@ -582,22 +581,7 @@ export interface RecorderState {
   listening?: boolean
 }
 
-// ---------- Licensing & policy ----------
-
-export interface LicenseInfo {
-  edition: Edition
-  status: 'none' | 'trial' | 'active' | 'grace' | 'expired' | 'readonly' | 'revoked' | 'dev'
-  key?: string
-  email?: string
-  seats?: number
-  expiresAt?: number
-  trialEndsAt?: number
-  lastValidatedAt?: number
-  machineId: string
-  message?: string
-  /** The free Community build has no paid features; keys and trials unlock the Pro build. */
-  build?: 'community' | 'pro'
-}
+// ---------- Policy ----------
 
 /** Admin-pushed policy file. Any key present here locks the matching setting. */
 export interface Policy {

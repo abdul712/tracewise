@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Download, Lock, PackageOpen, Plus, X } from 'lucide-react'
 import type { AuditEntry } from '@shared/types'
-import { Gate } from '@/components/Gate'
 import { Badge, Button, Card, Input, Textarea } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
@@ -22,7 +21,7 @@ export function EnterpriseSection() {
 
   return (
     <>
-      <Section title="Network" description="Route every outbound call (AI, trackers, updates, licensing) and recorded browsers through a proxy.">
+      <Section title="Network" description="Route every outbound call (AI, trackers, updates, team server) and recorded browsers through a proxy.">
         <Card className="divide-y divide-line">
           <Row label="Proxy" hint="http://proxy.acme.com:8080">
             {locked('proxy')}
@@ -62,7 +61,7 @@ export function EnterpriseSection() {
         </Card>
       </Section>
 
-      <Gate feature="onPremUpdates" inline title="On-premises updates are in Enterprise">
+      <>
         <Section title="Updates" description="Point updates at an internal mirror, or install an offline package copied in by IT.">
           <Card className="divide-y divide-line">
             <Row label="Update server" hint="A folder served over HTTPS with latest.yml and installers (electron-builder generic provider).">
@@ -76,7 +75,7 @@ export function EnterpriseSection() {
             </Row>
           </Card>
         </Section>
-      </Gate>
+      </>
 
       <Section title="Admin policy" description="IT can push a policy.json to lock settings for everyone on this machine. See docs/enterprise.md.">
         {policy ? (
@@ -94,7 +93,7 @@ export function EnterpriseSection() {
         )}
       </Section>
 
-      <Gate feature="audit" inline title="The audit log is in Enterprise" body="Who exported, filed or shared what, and where, for SOC 2 and ISO 27001 audits.">
+      <>
         <Section
           title="Audit log"
           description="Last 30 days. Signed-in team members also send entries to the team server."
@@ -116,7 +115,7 @@ export function EnterpriseSection() {
             ))}
           </Card>
         </Section>
-      </Gate>
+      </>
     </>
   )
 }

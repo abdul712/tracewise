@@ -40,7 +40,7 @@ import { ACTION_ICON, STATUS_COLOR, Screenshot, StatusIcon } from '@/components/
 import { Badge, Button, Card, EmptyState, Field, Input, Select, Spinner, Textarea, Tip } from '@/components/ui'
 import { t } from '@/i18n'
 import { api } from '@/lib/api'
-import { useFeature, useNow, useStore } from '@/lib/store'
+import { useNow, useStore } from '@/lib/store'
 import { cn, errorMessage, formatDuration, hostOf, relativeTime } from '@/lib/utils'
 
 type Tab = 'steps' | 'cases' | 'script' | 'video' | 'replay' | 'defects' | 'network'
@@ -710,8 +710,6 @@ const FRAMEWORKS: { id: ScriptFramework; label: string }[] = [
 
 function ScriptStudio({ bundle, live }: { bundle: SessionBundle; live: boolean }) {
   const { settings } = useStore()
-  const frameworksOk = useFeature('frameworks')
-  const prOk = useFeature('pullRequests')
   const [framework, setFramework] = useState<ScriptFramework>(settings?.script.framework ?? 'playwright-ts')
   const [prOpen, setPrOpen] = useState(false)
   const [result, setResult] = useState<(ScriptResult & { usedAi: boolean }) | null>(null)
@@ -773,9 +771,8 @@ function ScriptStudio({ bundle, live }: { bundle: SessionBundle; live: boolean }
           <Badge tone={result.usedAi ? 'accent' : 'neutral'}>{result.usedAi ? 'AI refined' : 'Recorded'}</Badge>
           <Select value={framework} onChange={(e) => setFramework(e.target.value as ScriptFramework)} className="h-7 w-52 text-[12px]" aria-label="Framework">
             {FRAMEWORKS.map((f) => (
-              <option key={f.id} value={f.id} disabled={!frameworksOk && !f.id.startsWith('playwright')}>
+              <option key={f.id} value={f.id}>
                 {f.label}
-                {!frameworksOk && !f.id.startsWith('playwright') ? ' (Pro)' : ''}
               </option>
             ))}
           </Select>
@@ -814,7 +811,7 @@ function ScriptStudio({ bundle, live }: { bundle: SessionBundle; live: boolean }
           >
             <FolderDown /> Export project
           </Button>
-          <Button size="sm" onClick={() => setPrOpen(true)} disabled={!prOk || live} title={prOk ? 'Open a pull request' : 'Pull requests are in Pro'}>
+          <Button size="sm" onClick={() => setPrOpen(true)} disabled={live} title="Open a pull request">
             <GitPullRequest /> Pull request
           </Button>
         </div>

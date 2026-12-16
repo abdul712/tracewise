@@ -55,5 +55,3 @@ Set these in [Settings → Scripts & replay](#/settings/script), under **Script 
 | **Naming** | How tests and files are named |
 
 > **Tip:** Click **Pull request** to send the tests to your repository. See [Pull requests and CI](guide:pull-requests).
-
-Cypress, Selenium and page objects are part of Tracewise Pro.

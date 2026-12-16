@@ -8,7 +8,7 @@ import { buildReportHtml } from '@shared/report'
 import { buildTestCases } from '@shared/testcases'
 import type { CaptureEvent, Defect, ID, Session, Step, TestCase } from '@shared/types'
 import * as db from './db'
-import { pro, ProOnlyError } from './pro'
+import { ext } from './features'
 import { readMedia } from './media'
 import { getSettings } from './settings'
 
@@ -86,8 +86,8 @@ export async function renderExport(sessionId: ID, format: ExportFormat, summary?
     case 'csv':
       return { data: Buffer.from(stepsCsv(d)), mime: 'text/csv', ext: 'csv' }
     default: {
-      const render = pro.exportFormats?.[format]
-      if (!render) throw new ProOnlyError('Word and Excel reports')
+      const render = ext.exportFormats[format]
+      if (!render) throw new Error(`Unknown export format ${format}`)
       return render(d, summary)
     }
   }
