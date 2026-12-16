@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { EventEmitter } from 'node:events'
 import type { StartSessionInput } from '@shared/api'
+import { isBrowserNotice } from '@shared/console'
 import { describeStep } from '@shared/locators'
 import { redactDeep, redactText } from '@shared/redact'
 import type { CaptureEvent, CaptureMode, Locator, NoteTag, Project, RecorderState, Session, Settings, Step, StepAction } from '@shared/types'
@@ -335,8 +336,9 @@ export class RecorderEngine extends EventEmitter {
     }
   }
 
-  private addEvent(e: DriverEvent) {
+  private addEvent(input: DriverEvent) {
     if (!this.session || this.paused) return
+    const e = failureRule(input)
     // Failures belong to the last action, not to notes or screenshots taken after it.
     const last = [...this.steps].reverse().find((s) => !['note', 'voice', 'screenshot'].includes(s.action))
     const event: CaptureEvent = {
@@ -611,6 +613,16 @@ function sameTarget(a: Locator[], b: Locator[]): boolean {
   const ka = JSON.stringify(a.find((l) => l.kind === 'css'))
   const kb = JSON.stringify(b.find((l) => l.kind === 'css'))
   return ka === kb
+}
+
+/**
+ * Failure rules every driver's events pass through. Browser notices about the
+ * page (policy violations, deprecations) are warnings even when the browser
+ * logs them at error level; real console errors keep failing.
+ */
+export function failureRule<E extends Pick<CaptureEvent, 'kind' | 'level' | 'text' | 'isFailure'>>(e: E): E {
+  if (e.kind === 'console' && isBrowserNotice(e.text)) return { ...e, level: 'warning', isFailure: false }
+  return e
 }
 
 export function flagFor(e: Pick<CaptureEvent, 'kind' | 'text' | 'data'>): string {

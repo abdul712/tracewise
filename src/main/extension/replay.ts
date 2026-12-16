@@ -3,6 +3,7 @@ import { EventEmitter } from 'node:events'
 import { chromium, type Browser, type Locator as PwLocator, type Page } from 'playwright-core'
 import { buildPlan, type Op } from '@shared/codegen'
 import { pickLocator, sameSite } from '@shared/locators'
+import { consoleFails } from '@shared/console'
 import type { Locator, Run, RunStatus, Session, Settings, Step, StepResult } from '@shared/types'
 import { parseJsonReply } from '@main/ai/gateway'
 import captureScript from '@main/recorder/capture.js?raw'
@@ -144,7 +145,7 @@ export async function replaySession(session: Session, steps: Step[], opts: Repla
         if (r.status() >= opts.settings.capture.failOnHttpStatus && ['xhr', 'fetch', 'document'].includes(type) && sameSite(r.url(), page.url())) signals.push(`HTTP ${r.status()} on ${r.request().method()} ${new URL(r.url()).pathname}`)
       })
       page.on('console', (m) => {
-        if (m.type() !== 'error' || opts.settings.capture.ignoreConsole.some((n) => n && m.text().includes(n))) return
+        if (!consoleFails(m.type(), m.text()) || opts.settings.capture.ignoreConsole.some((n) => n && m.text().includes(n))) return
         // Resource-load errors are covered by the response handler above (first-party only).
         if (/^Failed to load resource/.test(m.text())) return
         signals.push(`Console error: ${m.text().slice(0, 120)}`)

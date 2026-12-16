@@ -2,6 +2,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { release, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { chromium, type Browser, type BrowserContext, type CDPSession, type ConsoleMessage, type Page, type Request, type Response } from 'playwright-core'
+import { consoleFails, isBrowserNotice } from '@shared/console'
 import { sameSite } from '@shared/locators'
 import type { BrowserInfo, Settings } from '@shared/types'
 import captureScript from '../capture.js?raw'
@@ -194,12 +195,14 @@ export class BrowserDriver implements RecorderDriver {
     const loc = msg.location()
     // "Failed to load resource" repeats a network event; for third-party URLs it is noise.
     if (/^Failed to load resource/.test(text) && loc.url && !sameSite(loc.url, page.url())) return
+    // Browser policy/deprecation notices are warnings even when Chrome logs them at error level.
+    const notice = isBrowserNotice(text)
     this.host.event({
       kind: 'console',
-      level: type === 'error' ? 'error' : 'warning',
+      level: type === 'error' && !notice ? 'error' : 'warning',
       text,
       data: { location: loc.url ? `${loc.url}:${loc.lineNumber}` : undefined, url: page.url() },
-      isFailure: type === 'error' && this.settings.capture.failOnConsoleError,
+      isFailure: consoleFails(type, text, this.settings.capture.failOnConsoleError),
     })
   }
 

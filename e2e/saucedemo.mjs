@@ -3,13 +3,25 @@
 // Playwright project), replay, healing, detection, suites, exports, REST API, CLI and MCP.
 // Run from the repository root: npm run test:sauce   (SHOTS_DIR=… keeps screenshots)
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync, existsSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, existsSync } from 'node:fs'
+import { homedir, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import { _electron as electron, chromium } from 'playwright-core'
 
 const require = createRequire(import.meta.url)
+
+/** Playwright's ffmpeg, found the same way the app finds it (src/main/extension/recorder/ffmpeg.ts). */
+function playwrightFfmpeg() {
+  const cache = process.env.PLAYWRIGHT_BROWSERS_PATH
+    || (process.platform === 'darwin' ? join(homedir(), 'Library', 'Caches', 'ms-playwright')
+      : process.platform === 'win32' ? join(process.env.LOCALAPPDATA ?? join(homedir(), 'AppData', 'Local'), 'ms-playwright')
+        : join(process.env.XDG_CACHE_HOME ?? join(homedir(), '.cache'), 'ms-playwright'))
+  const browsers = JSON.parse(readFileSync(join(dirname(require.resolve('playwright-core/package.json')), 'browsers.json'), 'utf8')).browsers
+  const revision = browsers.find((b) => b.name === 'ffmpeg')?.revision ?? '1011'
+  const exe = process.platform === 'darwin' ? 'ffmpeg-mac' : process.platform === 'win32' ? 'ffmpeg-win64.exe' : 'ffmpeg-linux'
+  return join(cache, `ffmpeg-${revision}`, exe)
+}
 const SITE = 'https://www.saucedemo.com/'
 const shots = process.env.SHOTS_DIR ?? mkdtempSync(join(tmpdir(), 'tw-sauce-'))
 mkdirSync(shots, { recursive: true })
@@ -141,8 +153,8 @@ check('instant replay clip stored', A.media.some((m) => m.kind === 'clip'))
   }, A.session.videoMediaId)
   const file = join(shots, 'session.webm')
   writeFileSync(file, Buffer.from(b64, 'base64'))
-  const ffmpeg = join(process.env.HOME, 'Library/Caches/ms-playwright/ffmpeg-1011', process.platform === 'darwin' ? 'ffmpeg-mac' : 'ffmpeg-linux')
-  const probe = spawnSync(ffmpeg, ['-hide_banner', '-i', file], { encoding: 'utf8' })
+  const probe = spawnSync(playwrightFfmpeg(), ['-hide_banner', '-i', file], { encoding: 'utf8' })
+  if (probe.error) console.log(`  (ffmpeg probe failed: ${probe.error.message})`)
   const m = /Duration: (\d+):(\d+):([\d.]+)/.exec(probe.stderr)
   const seconds = m ? Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) : 0
   const wall = (A.session.endedAt - A.session.videoStartedAt) / 1000

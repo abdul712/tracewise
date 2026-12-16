@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { BrowserWindow, session as electronSession } from 'electron'
+import { consoleFails, isBrowserNotice } from '@shared/console'
 import { sameSite } from '@shared/locators'
 import type { BrowserInfo, Settings } from '@shared/types'
 import captureScript from '../capture.js?raw'
@@ -154,7 +155,7 @@ export class EmbeddedDriver implements RecorderDriver {
         if (type !== 'error' && type !== 'warning') return
         const text = ((p.args as { value?: unknown; description?: string }[]) ?? []).map((a) => (a.value !== undefined ? String(a.value) : (a.description ?? ''))).join(' ')
         if (this.settings.capture.ignoreConsole.some((n) => n && text.includes(n))) return
-        this.host.event({ kind: 'console', level: type === 'error' ? 'error' : 'warning', text, data: { url: this.currentUrl() }, isFailure: type === 'error' && this.settings.capture.failOnConsoleError })
+        this.host.event({ kind: 'console', level: type === 'error' && !isBrowserNotice(text) ? 'error' : 'warning', text, data: { url: this.currentUrl() }, isFailure: consoleFails(type, text, this.settings.capture.failOnConsoleError) })
         return
       }
       case 'Runtime.exceptionThrown': {

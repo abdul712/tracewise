@@ -1,14 +1,47 @@
-<p align="center"><img src="build/icon.png" width="88" alt="Tracewise" /></p>
+<div align="center">
+
+<img src="build/icon.png" width="120" alt="Tracewise logo" />
 
 # Tracewise
 
-Turn one manual testing session into every QA artifact: test cases, an execution report, defects filed in your tracker with evidence, and runnable Playwright, Cypress or Selenium tests. No browser extension needed.
+**Test once by hand. Get every QA artifact.**
+
+Record one manual test session in a real browser. Tracewise turns it into test cases, an execution report,<br />
+defects with evidence filed in your tracker, and runnable Playwright, Cypress or Selenium tests.
+
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-6c63ff.svg)](#download)
+[![Electron](https://img.shields.io/badge/Electron-desktop-47848f.svg?logo=electron&logoColor=white)](https://www.electronjs.org/)
+[![Playwright](https://img.shields.io/badge/Playwright-recorder-2ead33.svg?logo=playwright&logoColor=white)](https://playwright.dev/)
+[![Exports](https://img.shields.io/badge/exports-Playwright%20%7C%20Cypress%20%7C%20Selenium-4f8cf5.svg)](docs/guides/12-automated-scripts.md)
+[![MCP server](https://img.shields.io/badge/MCP-server-8a5cf6.svg)](docs/platform.md)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](CONTRIBUTING.md)
+
+[Features](#features) · [Screenshots](#screenshots) · [Download](#download) · [Build from source](#build-from-source) · [Documentation](#documentation) · [Contributing](#contributing)
+
+<a href="https://github.com/abdul712/tracewise/releases/latest"><img src="https://img.shields.io/badge/Download-5b6cf7?style=for-the-badge&logo=github&logoColor=white" alt="Download" /></a>
+<a href="docs/guides/01-quick-start.md"><img src="https://img.shields.io/badge/Get%20started-4f8cf5?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Get started" /></a>
+<a href="server/README.md"><img src="https://img.shields.io/badge/Team%20server-1f2937?style=for-the-badge&logo=docker&logoColor=white" alt="Team server" /></a>
+
+<br />
+
+<img src="docs/images/home.png" width="860" alt="Tracewise home screen with recent sessions, pass rate and draft defects" />
+
+</div>
+
+---
 
 **Free and open source, with every feature included.** There is one version: no paid editions, license keys, trials or seat limits.
 
-Tracewise is a desktop app that opens a real Chrome or Edge window through Playwright and records what you do in it: every step with a semantic locator and screenshot, console errors, network failures and error toasts. When you stop, you review the timeline, draft defects with AI (or without it), and export everything.
+Tracewise is a desktop app that opens a real Chrome or Edge window through Playwright and records what you do in it: every step with a semantic locator and screenshot, console errors, network failures and error toasts. When you stop, you review the timeline, draft defects with AI (or without it), and export everything. No browser extension needed.
 
 > **Status:** every phase of the [spec](docs/SPEC.md) roadmap is built. See [spec coverage](docs/status.md) for what is verified end to end and what needs a live account.
+
+## How it works
+
+| 1. Record | 2. Review | 3. Ship |
+| :-- | :-- | :-- |
+| Paste a URL and test as usual in a real browser, an embedded WebView or a screen capture. Speak or type commands if you like. | Tracewise lists every step with a screenshot, plus console and network issues, video and replay clips of each failure. | File defects with one click, export reports, and commit generated tests with CI, ready to replay as a regression suite. |
 
 ## Features
 
@@ -55,6 +88,19 @@ Tracewise is a desktop app that opens a real Chrome or Edge window through Playw
 **Help built in.** 28 step-by-step guides in the app (press F1), a **?** on every screen that opens its guide, guide search in the command palette, and a one-minute product tour.
 
 **Private by default.** Sessions are encrypted at rest with a key held in the OS keychain. Secrets are masked before any AI call, export or upload.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/defect.png" alt="Defect drafted from a failed step, with steps to reproduce and screenshot evidence" /><p align="center"><b>Defects with evidence.</b> Drafted from the failing step, ready to file.</p></td>
+    <td width="50%"><img src="docs/images/script.png" alt="Generated Playwright test with page objects next to the step map" /><p align="center"><b>Generated tests.</b> Playwright with page objects, or Cypress and Selenium.</p></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/replay.png" alt="Replay run that healed a broken locator and passed" /><p align="center"><b>Replay and self-healing.</b> Broken locators are healed and reviewed.</p></td>
+    <td width="50%"><img src="docs/images/integrations.png" alt="Integrations settings listing Jira, Azure DevOps, GitHub, GitLab, Linear and more" /><p align="center"><b>Integrations.</b> Trackers, test management, CI, messaging and docs.</p></td>
+  </tr>
+</table>
 
 ## Download
 
