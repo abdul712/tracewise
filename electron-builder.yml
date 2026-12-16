@@ -51,4 +51,5 @@ mac:
 linux:
   target: [AppImage, deb]
   category: Development
+  # Required for .deb packages. Placeholder address until the project has a real one.
   maintainer: Tracewise <support@tracewise.app>

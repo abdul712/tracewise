@@ -49,4 +49,4 @@ Nobody pushes to `main` directly. Every change, including the maintainers', goes
 
 ## Report a security problem
 
-Do not open a public issue. Send an email to security@tracewise.app.
+Do not open a public issue. Report it privately from the [Security tab](https://github.com/abdul712/tracewise/security) (**Report a vulnerability**), as described in [SECURITY.md](SECURITY.md).

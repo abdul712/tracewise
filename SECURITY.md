@@ -2,7 +2,7 @@
 
 ## Report a vulnerability
 
-Do not open a public issue for a security problem. Email **security@tracewise.app** with:
+Do not open a public issue for a security problem. Report it privately on GitHub: open the [Security tab](https://github.com/abdul712/tracewise/security) and choose **Report a vulnerability**. Include:
 
 - what you found and where (file, screen or endpoint),
 - the steps to reproduce it,
