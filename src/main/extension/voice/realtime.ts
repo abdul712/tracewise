@@ -6,13 +6,12 @@ import type { RealtimeVoiceProvider, Settings } from '@shared/types'
 import { parseCommands, type CommandResult } from '@shared/voice'
 import { gateway } from '@main/ai'
 import { connection } from '@main/integrations/base'
-import { can, requireFeature } from '@main/license'
-import type { ProContext } from '@main/pro'
+import type { ExtensionContext } from '@main/features'
 import { getSettings } from '@main/settings'
 import { describePage, voiceAgent } from './agent'
 
 /**
- * Realtime voice (Pro): a speech-to-speech conversation with OpenAI Realtime, Gemini Live
+ * Realtime voice: a speech-to-speech conversation with OpenAI Realtime, Gemini Live
  * or Phonic, using the tester's own API key. The service hears the tester and calls two
  * tools: run_command (a Tracewise command, run and recorded like any other) and read_page.
  * Microphone audio arrives from the recorder bar as 16-bit mono PCM at 16 kHz.
@@ -316,14 +315,13 @@ function keyFor(s: Settings): string {
 let active: Adapter | null = null
 
 /** Run what the service asked for. Grammar first, then the voice agent for free-form text. */
-async function runInstruction(text: string, ctx: ProContext): Promise<CommandResult> {
+async function runInstruction(text: string, ctx: ExtensionContext): Promise<CommandResult> {
   const { commands, unknown } = parseCommands(text)
-  const agent = getSettings().voice.agent && can('voiceAgent') && gateway.hasModel('voice')
+  const agent = getSettings().voice.agent && gateway.hasModel('voice')
   return commands.length && !unknown.length ? ctx.engine.command(text) : agent ? voiceAgent(text, ctx) : ctx.engine.command(text)
 }
 
-export async function startRealtime(ctx: ProContext): Promise<void> {
-  requireFeature('realtimeVoice')
+export async function startRealtime(ctx: ExtensionContext): Promise<void> {
   if (!ctx.engine.currentSession) throw new Error('Start a recording session first.')
   stopRealtime()
   const s = getSettings()

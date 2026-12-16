@@ -115,7 +115,7 @@ export class MicRecorder {
 }
 
 /**
- * Hands-free listening (Pro): splits the microphone into phrases at pauses and hands
+ * Hands-free listening: splits the microphone into phrases at pauses and hands
  * each phrase's samples (16 kHz mono) to `onPhrase`. A simple energy-based detector.
  */
 export class PhraseListener {

@@ -7,7 +7,6 @@ import {
   Building2,
   Camera,
   Speech,
-  KeyRound,
   LayoutTemplate,
   Terminal,
   Users,
@@ -37,10 +36,9 @@ import { PageHeader } from '@/components/PageHeader'
 import { Badge, Button, Card, Dialog, Field, Input, Kbd, Select, Switch, Textarea } from '@/components/ui'
 import { t } from '@/i18n'
 import { api } from '@/lib/api'
-import { useFeature, useStore } from '@/lib/store'
+import { useStore } from '@/lib/store'
 import { EnterpriseSection } from './settings/Enterprise'
 import { IntegrationsSection } from './settings/Integrations'
-import { LicenseSection } from './settings/License'
 import { NotificationsSection } from './settings/Notifications'
 import { VoiceSection } from './settings/Voice'
 import { PlatformSection } from './settings/Platform'
@@ -51,7 +49,6 @@ import { cn, errorMessage, formatUsd, isMac, prettyAccel } from '@/lib/utils'
 
 const SECTIONS = [
   { id: 'appearance', label: 'Profile & appearance', icon: Palette },
-  { id: 'license', label: 'License', icon: KeyRound },
   { id: 'ai', label: 'AI models', icon: Bot },
   { id: 'prompts', label: 'Prompts', icon: ScrollText },
   { id: 'integrations', label: 'Integrations', icon: Plug },
@@ -72,7 +69,6 @@ const SECTIONS = [
 /** The guide that the "?" in the header opens, for each settings section. */
 const SECTION_GUIDE: Record<(typeof SECTIONS)[number]['id'], string> = {
   appearance: 'recorder-bar',
-  license: 'licensing',
   ai: 'ai-setup',
   prompts: 'prompts',
   integrations: 'integrations',
@@ -125,7 +121,6 @@ export function SettingsScreen() {
                 shortcuts: <ShortcutsSection />,
                 script: <ScriptSection />,
                 about: <AboutSection />,
-                license: <LicenseSection />,
                 templates: <TemplatesSection />,
                 notifications: <NotificationsSection />,
                 team: <TeamSection />,
@@ -868,9 +863,6 @@ function CaptureSection() {
   const [testIds, setTestIds] = useState(c.testIdAttributes.join(', '))
   const [ffmpeg, setFfmpeg] = useState<boolean | null>(null)
   const [installing, setInstalling] = useState(false)
-  const videoOk = useFeature('video')
-  const replayOk = useFeature('instantReplay')
-  const screenOk = useFeature('screenMode')
   useEffect(() => {
     void api.app.info().then((i) => setFfmpeg(i.ffmpeg))
   }, [])
@@ -882,8 +874,8 @@ function CaptureSection() {
             <Select value={c.mode} onChange={(e) => void update({ capture: { mode: e.target.value as typeof c.mode } })} className="w-48">
               <option value="browser">Browser (Playwright)</option>
               <option value="embedded">Embedded WebView</option>
-              <option value="screen" disabled={!screenOk}>
-                Screen{!screenOk ? ' (Pro)' : ''}
+              <option value="screen">
+                Screen
               </option>
             </Select>
           </Row>
@@ -918,11 +910,11 @@ function CaptureSection() {
               </Button>
             )}
           </Row>
-          <Row label="Record the whole session as video" hint={videoOk ? undefined : 'Pro'}>
-            <Switch checked={c.video} disabled={!videoOk} label="Record video" onCheckedChange={(video) => void update({ capture: { video } })} />
+          <Row label="Record the whole session as video">
+            <Switch checked={c.video} label="Record video" onCheckedChange={(video) => void update({ capture: { video } })} />
           </Row>
-          <Row label="Instant replay length" hint={replayOk ? 'Saved automatically when a step fails, or with the replay hotkey.' : 'Pro'}>
-            <Input type="number" min={1} max={10} className="w-20" disabled={!replayOk} value={c.replayMinutes} onChange={(e) => void update({ capture: { replayMinutes: Math.min(10, Math.max(1, Number(e.target.value))) } })} />
+          <Row label="Instant replay length" hint="Saved automatically when a step fails, or with the replay hotkey.">
+            <Input type="number" min={1} max={10} className="w-20" value={c.replayMinutes} onChange={(e) => void update({ capture: { replayMinutes: Math.min(10, Math.max(1, Number(e.target.value))) } })} />
             <span className="text-[12.5px] text-muted">minutes</span>
           </Row>
         </Card>
@@ -1141,11 +1133,6 @@ function ScriptSection() {
   const s = settings!.script
   const r = settings!.replay
   const y = settings!.sync
-  const frameworksOk = useFeature('frameworks')
-  const poOk = useFeature('pageObjects')
-  const healOk = useFeature('selfHealing')
-  const syncOk = useFeature('twoWaySync')
-  const verifyOk = useFeature('fixVerification')
   const move = (i: number, d: -1 | 1) => {
     const order = [...s.locatorOrder]
     const j = i + d
@@ -1161,20 +1148,20 @@ function ScriptSection() {
           <Select value={s.framework} onChange={(e) => void update({ script: { framework: e.target.value as ScriptFramework } })} className="w-56">
             <option value="playwright-ts">Playwright · TypeScript</option>
             <option value="playwright-js">Playwright · JavaScript</option>
-            <option value="cypress" disabled={!frameworksOk}>Cypress{!frameworksOk ? ' (Pro)' : ''}</option>
-            <option value="selenium-java" disabled={!frameworksOk}>Selenium · Java{!frameworksOk ? ' (Pro)' : ''}</option>
-            <option value="selenium-python" disabled={!frameworksOk}>Selenium · Python{!frameworksOk ? ' (Pro)' : ''}</option>
-            <option value="selenium-csharp" disabled={!frameworksOk}>Selenium · C#{!frameworksOk ? ' (Pro)' : ''}</option>
+            <option value="cypress">Cypress</option>
+            <option value="selenium-java">Selenium · Java</option>
+            <option value="selenium-python">Selenium · Python</option>
+            <option value="selenium-csharp">Selenium · C#</option>
           </Select>
         </Row>
-        <Row label="Page objects" hint={poOk ? 'One class per page with a locator for each element the test touches (Playwright).' : 'Pro'}>
-          <Switch checked={s.pageObjects} disabled={!poOk} label="Page objects" onCheckedChange={(pageObjects) => void update({ script: { pageObjects } })} />
+        <Row label="Page objects" hint="One class per page with a locator for each element the test touches (Playwright).">
+          <Switch checked={s.pageObjects} label="Page objects" onCheckedChange={(pageObjects) => void update({ script: { pageObjects } })} />
         </Row>
-        <Row label="Data-driven tests" hint={poOk ? 'Typed values move to a JSON data file; the test runs once per row.' : 'Pro'}>
-          <Switch checked={s.dataDriven} disabled={!poOk} label="Data-driven" onCheckedChange={(dataDriven) => void update({ script: { dataDriven } })} />
+        <Row label="Data-driven tests" hint="Typed values move to a JSON data file; the test runs once per row.">
+          <Switch checked={s.dataDriven} label="Data-driven" onCheckedChange={(dataDriven) => void update({ script: { dataDriven } })} />
         </Row>
-        <Row label="Reuse login state" hint={poOk ? 'Detected logins move to auth.setup and other tests start signed in (Playwright).' : 'Pro'}>
-          <Switch checked={s.reuseLogin} disabled={!poOk} label="Reuse login" onCheckedChange={(reuseLogin) => void update({ script: { reuseLogin } })} />
+        <Row label="Reuse login state" hint="Detected logins move to auth.setup and other tests start signed in (Playwright).">
+          <Switch checked={s.reuseLogin} label="Reuse login" onCheckedChange={(reuseLogin) => void update({ script: { reuseLogin } })} />
         </Row>
         <Row label="Naming">
           <Select value={s.naming} onChange={(e) => void update({ script: { naming: e.target.value as typeof s.naming } })} className="w-40">
@@ -1217,8 +1204,8 @@ function ScriptSection() {
         <Row label="Heal broken locators" hint="Try the other recorded locators when the preferred one no longer matches.">
           <Switch checked={r.heal} label="Heal locators" onCheckedChange={(heal) => void update({ replay: { heal } })} />
         </Row>
-        <Row label="Heal with AI" hint={healOk ? 'Ask the locator-healing model to pick the element when every recorded locator fails.' : 'Enterprise'}>
-          <Switch checked={r.aiHeal} disabled={!healOk} label="AI healing" onCheckedChange={(aiHeal) => void update({ replay: { aiHeal } })} />
+        <Row label="Heal with AI" hint="Ask the locator-healing model to pick the element when every recorded locator fails.">
+          <Switch checked={r.aiHeal} label="AI healing" onCheckedChange={(aiHeal) => void update({ replay: { aiHeal } })} />
         </Row>
         <Row label="Run in the background" hint="Headless browser. Turn off to watch replays.">
           <Switch checked={r.headless} label="Headless" onCheckedChange={(headless) => void update({ replay: { headless } })} />
@@ -1227,13 +1214,13 @@ function ScriptSection() {
     </Section>
     <Section title="Tracker sync and fix verification">
       <Card className="divide-y divide-line">
-        <Row label="Sync tracker statuses" hint={syncOk ? 'Pull the status of filed defects on a schedule.' : 'Team'}>
-          <Switch checked={y.enabled} disabled={!syncOk} label="Sync" onCheckedChange={(enabled) => void update({ sync: { enabled } })} />
+        <Row label="Sync tracker statuses" hint="Pull the status of filed defects on a schedule.">
+          <Switch checked={y.enabled} label="Sync" onCheckedChange={(enabled) => void update({ sync: { enabled } })} />
           <Input type="number" min={1} className="w-20" value={y.intervalMin} onChange={(e) => void update({ sync: { intervalMin: Math.max(1, Number(e.target.value)) } })} aria-label="Sync interval" />
           <span className="text-[12.5px] text-muted">min</span>
         </Row>
-        <Row label="Verify fixes when an issue is resolved" hint={verifyOk ? 'Replays the session up to the failing step and reports the result.' : 'Enterprise'}>
-          <Switch checked={y.verifyOnResolve} disabled={!verifyOk} label="Verify on resolve" onCheckedChange={(verifyOnResolve) => void update({ sync: { verifyOnResolve } })} />
+        <Row label="Verify fixes when an issue is resolved" hint="Replays the session up to the failing step and reports the result.">
+          <Switch checked={y.verifyOnResolve} label="Verify on resolve" onCheckedChange={(verifyOnResolve) => void update({ sync: { verifyOnResolve } })} />
         </Row>
         <Row label="Comment the result on the issue">
           <Switch checked={y.commentResults} label="Comment results" onCheckedChange={(commentResults) => void update({ sync: { commentResults } })} />
@@ -1304,7 +1291,7 @@ function AboutSection() {
       <FeedbackSection />
       <Section title="About">
         <p className="text-[13px] leading-relaxed text-muted">
-          Tracewise Community edition, open source under the Apache-2.0 licence.{' '}
+          Tracewise is free and open source under the AGPL-3.0 licence, with every feature included.{' '}
           <button className="text-accent hover:underline" onClick={() => void api.app.openExternal('https://github.com/abdul712/tracewise')}>
             GitHub
           </button>

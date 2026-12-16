@@ -12,7 +12,6 @@ import type {
   FileResult,
   ID,
   IntegrationId,
-  LicenseInfo,
   MediaItem,
   ModelInfo,
   NoteTag,
@@ -148,7 +147,7 @@ export type ExportFormat = 'html' | 'pdf' | 'docx' | 'xlsx' | 'csv'
  */
 export interface TracewiseApi {
   app: {
-    info(): Promise<{ version: string; platform: string; arch: string; ffmpeg: boolean; pluginsDir: string; apiPort: number | null; build: 'community' | 'pro' }>
+    info(): Promise<{ version: string; platform: string; arch: string; ffmpeg: boolean; pluginsDir: string; apiPort: number | null }>
     openExternal(url: string): Promise<void>
     showWindow(): Promise<void>
     installVideoSupport(): Promise<void>
@@ -163,13 +162,6 @@ export interface TracewiseApi {
     export(): Promise<string | null>
     import(): Promise<Settings | null>
     policy(): Promise<Policy | null>
-  }
-  license: {
-    info(): Promise<LicenseInfo>
-    activate(key: string): Promise<LicenseInfo>
-    deactivate(): Promise<LicenseInfo>
-    startTrial(): Promise<LicenseInfo>
-    refresh(): Promise<LicenseInfo>
   }
   projects: {
     list(): Promise<Project[]>
@@ -205,7 +197,7 @@ export interface TracewiseApi {
     voice(audio: ArrayBuffer, mime: string, transcript?: string): Promise<void>
     setListening(on: boolean): Promise<void>
     saveReplay(): Promise<void>
-    /** Run a spoken or typed command ("click Sign in"). Free-form requests go to the Pro voice agent. */
+    /** Run a spoken or typed command ("click Sign in"). Free-form requests go to the voice agent. */
     command(text: string): Promise<CommandResult>
   }
   speech: {
@@ -218,12 +210,12 @@ export interface TracewiseApi {
     transcribe(audio: ArrayBuffer, mime: string): Promise<string>
   }
   voice: {
-    /** Pro: start a speech-to-speech conversation with the configured realtime provider. */
+    /** Start a speech-to-speech conversation with the configured realtime provider. */
     realtimeStart(): Promise<void>
-    /** Pro: 16-bit mono PCM at 16 kHz from the microphone. */
+    /** 16-bit mono PCM at 16 kHz from the microphone. */
     realtimeAudio(pcm: ArrayBuffer): Promise<void>
     realtimeStop(): Promise<void>
-    /** Pro: check the realtime provider's API key. */
+    /** Check the realtime provider's API key. */
     testRealtime(): Promise<ConnectionTestResult>
   }
   media: {
@@ -336,7 +328,6 @@ export type EventChannel =
   | 'recorder:timebox'
   | 'updates:status'
   | 'settings:changed'
-  | 'license:changed'
   | 'runs:progress'
   | 'defects:changed'
   | 'notice'
@@ -353,7 +344,6 @@ export type DeepPartial<T> = {
 export const API_METHODS = {
   app: ['info', 'openExternal', 'showWindow', 'installVideoSupport', 'feedback', 'diagnostics', 'releaseNotes', 'openPath'],
   settings: ['get', 'update', 'export', 'import', 'policy'],
-  license: ['info', 'activate', 'deactivate', 'startTrial', 'refresh'],
   projects: ['list', 'save', 'remove'],
   sessions: ['list', 'get', 'remove', 'rename', 'updateStep', 'deleteStep', 'stats', 'defects', 'dashboard', 'search', 'addComment'],
   recorder: ['start', 'stop', 'pause', 'resume', 'note', 'markFail', 'screenshot', 'toggleAssert', 'assertUrl', 'state', 'focusBar', 'voice', 'setListening', 'saveReplay', 'command'],
@@ -394,7 +384,7 @@ export const API_METHODS = {
 
 export const MEDIA_SCHEME = 'tw-media'
 
-/** Payloads of the 'voice:realtime' event (Pro realtime voice). */
+/** Payloads of the 'voice:realtime' event (realtime voice). */
 export type RealtimeEvent =
   | { type: 'state'; state: 'connecting' | 'listening' | 'stopped' | 'error'; message?: string }
   | { type: 'heard'; text: string }

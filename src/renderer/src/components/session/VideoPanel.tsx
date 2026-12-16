@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import type { SessionBundle } from '@shared/api'
 import { api } from '@/lib/api'
 import { cn, errorMessage, formatDuration } from '@/lib/utils'
-import { Gate } from '../Gate'
 import { STATUS_COLOR } from '../StepVisuals'
 import { Badge, Button, EmptyState } from '../ui'
 
@@ -32,13 +31,13 @@ export function VideoPanel({ bundle }: { bundle: SessionBundle }) {
 
   if (!sources.length) {
     return (
-      <Gate feature="video" title="Video and instant replay are in Pro" body="Pro records the session as video and saves the minutes before every failure as a clip, so nobody needs to reproduce the bug.">
+      <>
         <EmptyState
           icon={<Film />}
           title="No video for this session"
           body="Turn on video in Settings → Capture to record whole sessions. Instant-replay clips are saved automatically when a step fails."
         />
-      </Gate>
+      </>
     )
   }
 

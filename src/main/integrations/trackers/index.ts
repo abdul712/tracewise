@@ -1,6 +1,6 @@
 import { INTEGRATIONS } from '@shared/integrations'
 import type { TrackerKind } from '@shared/types'
-import { pro, ProOnlyError } from '../../pro'
+import { ext } from '../../features'
 import { GitHubConnector } from './github'
 import { JiraConnector } from './jira'
 import { LinearConnector } from './linear'
@@ -8,7 +8,7 @@ import type { TrackerConnector } from './types'
 
 const integration = (id: TrackerKind) => INTEGRATIONS.find((i) => i.id === id)
 
-/** Community trackers. The Pro build adds GitLab, Azure DevOps, YouTrack, ClickUp and Asana. */
+/** Built-in trackers. The feature modules add GitLab, Azure DevOps, YouTrack, ClickUp and Asana. */
 const FACTORIES: Partial<Record<TrackerKind, () => TrackerConnector>> = {
   jira: () => new JiraConnector(),
   github: () => new GitHubConnector(),
@@ -23,11 +23,7 @@ export function registerTracker(id: string, factory: () => TrackerConnector) {
 }
 
 export function tracker(kind: TrackerKind | string): TrackerConnector {
-  const f = FACTORIES[kind as TrackerKind] ?? pro.trackers?.[kind] ?? extra.get(kind)
-  if (!f) {
-    const def = integration(kind as TrackerKind)
-    if (def) throw new ProOnlyError(`The ${def.name} integration`)
-    throw new Error(`Unknown tracker ${kind}`)
-  }
+  const f = FACTORIES[kind as TrackerKind] ?? ext.trackers[kind] ?? extra.get(kind)
+  if (!f) throw new Error(`Unknown tracker ${kind}`)
   return f()
 }

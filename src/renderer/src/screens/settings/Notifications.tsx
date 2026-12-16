@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { KeyRound, Plus, Send, Trash2 } from 'lucide-react'
 import type { MessagingKind, NotifyEvent, Webhook } from '@shared/types'
-import { Gate } from '@/components/Gate'
 import { Badge, Button, Card, Dialog, Field, Input, Switch } from '@/components/ui'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
@@ -27,7 +26,7 @@ export function NotificationsSection() {
   const toggle = (ch: MessagingKind, ev: NotifyEvent, on: boolean) => void update({ notifications: { ...n, [ch]: on ? [...n[ch], ev] : n[ch].filter((x) => x !== ev) } })
   return (
     <>
-      <Gate feature="messaging" title="Slack and Teams notifications are in Tracewise Team">
+      <>
         <Section title="Notifications" description="Choose which events post to each connected channel. Connect Slack, Teams or Email in Settings → Integrations.">
           <Card className="overflow-hidden">
             <table className="w-full text-[13px]">
@@ -56,7 +55,7 @@ export function NotificationsSection() {
             </table>
           </Card>
         </Section>
-      </Gate>
+      </>
       <WebhooksSection />
     </>
   )

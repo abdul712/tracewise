@@ -5,7 +5,7 @@ import { Agent, EnvHttpProxyAgent, setGlobalDispatcher } from 'undici'
 import { getSettings } from './settings'
 
 /**
- * Corporate networks: route every outbound call (AI, trackers, updates, license)
+ * Corporate networks: route every outbound call (AI, trackers, updates, team server)
  * through the configured proxy and trust extra CA certificates.
  */
 export async function applyNetworkSettings() {

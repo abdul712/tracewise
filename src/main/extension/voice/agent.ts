@@ -1,11 +1,11 @@
 import { gateway } from '@main/ai'
 import { parseJsonReply } from '@main/ai/gateway'
-import type { ProContext } from '@main/pro'
+import type { ExtensionContext } from '@main/features'
 import type { PageOutline } from '@main/recorder/commands'
 import { parseCommands, type CommandResult, type VoiceCommand, type VoiceCommandKind } from '@shared/voice'
 
 /**
- * Voice agent (Pro): turns a free-form request ("log in as the standard user and add two
+ * Voice agent: turns a free-form request ("log in as the standard user and add two
  * items to the cart") into recorder commands. It looks at the page, asks the "Voice agent"
  * model for the next commands, runs them, looks again, and repeats until the model says
  * it is done. Every command runs through the recorder, so each action is a normal step.
@@ -54,7 +54,7 @@ export function describePage(page: PageOutline | null): string {
   return `URL: ${page.url}\nTitle: ${page.title}\nVisible text (start): ${page.text.slice(0, 1500)}\nElements:\n${els}`
 }
 
-export async function voiceAgent(text: string, { engine }: Pick<ProContext, 'engine'>): Promise<CommandResult> {
+export async function voiceAgent(text: string, { engine }: Pick<ExtensionContext, 'engine'>): Promise<CommandResult> {
   const session = engine.currentSession
   if (!session) throw new Error('Start a recording session to use voice commands.')
 

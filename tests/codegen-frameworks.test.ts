@@ -43,8 +43,8 @@ describe('generators', () => {
     expect(out.main.content).toContain('inventoryPage.')
     expect(out.project.find((f) => f.path === 'tests/auth.setup.ts')!.content).toContain("fill(process.env.TW_PASSWORD ?? '')")
   })
-  it('Cypress and Selenium need the Pro build', () => {
+  it('refuses a framework that has no registered generator', () => {
     expect(() => generateScript(session, loginFlow(), { ...DEFAULT_SETTINGS.script, framework: 'cypress' })).toThrow(FrameworkUnavailableError)
-    expect(() => generateScript(session, loginFlow(), { ...DEFAULT_SETTINGS.script, framework: 'selenium-java' })).toThrow(/Tracewise Pro/)
+    expect(() => generateScript(session, loginFlow(), { ...DEFAULT_SETTINGS.script, framework: 'selenium-java' })).toThrow(/No code generator is registered/)
   })
 })

@@ -1,7 +1,7 @@
 import type { ConnectionTestResult } from '@shared/api'
 import { INTEGRATIONS, integration } from '@shared/integrations'
 import type { IntegrationId, TrackerKind } from '@shared/types'
-import { isProBuild, pro, ProOnlyError } from '../pro'
+import { ext } from '../features'
 import { tracker } from './trackers'
 
 const ok = (message: string): ConnectionTestResult => ({ ok: true, message })
@@ -11,15 +11,14 @@ export async function testIntegration(id: IntegrationId): Promise<ConnectionTest
   const def = integration(id)
   try {
     if (def.categories.includes('tracker')) return await tracker(id as TrackerKind).test()
-    const proTest = pro.integrationTests?.[id]
-    if (proTest) return await proTest()
+    const extTest = ext.integrationTests[id]
+    if (extTest) return await extTest()
     switch (id) {
       case 'githubactions':
       case 'gitlabci':
       case 'bitbucketpipelines':
         return ok('Templates are included in every exported project.')
       default:
-        if (def.edition !== 'community' && !isProBuild) return { ok: false, message: new ProOnlyError(`The ${def.name} integration`).message }
         return { ok: false, message: `No test for ${def.name}` }
     }
   } catch (err) {

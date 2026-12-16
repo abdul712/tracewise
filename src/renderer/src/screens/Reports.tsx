@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom'
 import { BarChart3, CheckCircle2, Table2, XCircle } from 'lucide-react'
 import type { DashboardData } from '@shared/api'
 import type { Defect, Session, Severity } from '@shared/types'
-import { Gate } from '@/components/Gate'
 import { PageHeader } from '@/components/PageHeader'
 import { Card, EmptyState, SectionTitle } from '@/components/ui'
 import { t } from '@/i18n'
@@ -223,9 +222,9 @@ export function ReportsScreen() {
             <SectionTitle>Defects by severity</SectionTitle>
             <Card className="mb-8 p-5">{defects.length ? <SeverityBars counts={severity} /> : <p className="text-[12.5px] text-muted">No defects recorded yet.</p>}</Card>
 
-            <Gate feature="dashboards" inline title="Team dashboards" body="Coverage by Jira story, results per tester, and replay health across the team are part of Tracewise Team.">
+            <>
               <Dashboards />
-            </Gate>
+            </>
           </div>
         )}
       </div>

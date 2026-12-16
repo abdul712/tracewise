@@ -22,14 +22,9 @@
     "postinstall": "electron-builder install-app-deps",
     "test:e2e": "electron-vite build && node e2e/smoke.mjs",
     "cli": "electron . --cli",
-    "build:community": "TRACEWISE_BUILD=community electron-vite build",
-    "dist:community": "TRACEWISE_BUILD=community electron-vite build && electron-builder",
-    "dist:pro": "electron-vite build && electron-builder -c pro/electron-builder.yml",
     "test:voice": "electron-vite build && node e2e/voice.mjs",
-    "test:community": "TRACEWISE_BUILD=community electron-vite build && TRACEWISE_BUILD=community node e2e/smoke.mjs",
-    "test:pro": "vitest run -c pro/vitest.config.ts && tsc --noEmit -p pro/tsconfig.json",
-    "test:sauce": "electron-vite build && node pro/e2e/saucedemo.mjs",
-    "test:server": "cd pro/server && npm test"
+    "test:sauce": "electron-vite build && node e2e/saucedemo.mjs",
+    "test:server": "cd server && npm test"
   },
   "dependencies": {
     "@anthropic-ai/bedrock-sdk": "0.34.2",

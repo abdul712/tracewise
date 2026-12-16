@@ -13,7 +13,6 @@ export default defineConfig({
     // axe-core is inlined as a string (?raw) and injected into pages, so it must be bundled.
     plugins: [externalizeDepsPlugin({ exclude: ['axe-core'] })],
     resolve: { alias },
-    define: { 'import.meta.env.MAIN_VITE_BUILD': JSON.stringify('pro') },
   },
   preload: {
     plugins: [externalizeDepsPlugin()],

@@ -2,7 +2,6 @@ import { Notification } from 'electron'
 import type { MessagingKind, NotifyEvent } from '@shared/types'
 import { bus } from '@main/events'
 import { broadcastNotice, type Notice } from './integrations/messaging'
-import { can } from '@main/license'
 import * as db from '@main/db'
 import { getSettings } from '@main/settings'
 
@@ -12,7 +11,6 @@ function channels(event: NotifyEvent): MessagingKind[] {
 }
 
 async function send(event: NotifyEvent, notice: Notice) {
-  if (!can('messaging')) return
   const errors = await broadcastNotice(channels(event), notice)
   for (const e of errors) console.warn(`Notification failed: ${e}`)
 }

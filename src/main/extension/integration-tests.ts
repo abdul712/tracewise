@@ -7,7 +7,7 @@ import { testManagement } from './integrations/testmgmt'
 
 const ok = (message: string): ConnectionTestResult => ({ ok: true, message })
 
-/** "Test connection" for the Pro integration cards. */
+/** "Test connection" for the integration cards the feature modules provide. */
 export const integrationTests: Partial<Record<IntegrationId, () => Promise<ConnectionTestResult>>> = {
   xray: () => testManagement('xray' as TestMgmtKind).test(),
   zephyr: () => testManagement('zephyr' as TestMgmtKind).test(),

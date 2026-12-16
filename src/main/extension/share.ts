@@ -8,7 +8,6 @@ import { record } from '@main/audit'
 import * as db from '@main/db'
 import { bus } from '@main/events'
 import { htmlToPdf, reportData, reportHtml } from '@main/exports'
-import { can, requireFeature } from '@main/license'
 import { readMedia } from '@main/media'
 import { getSettings } from '@main/settings'
 import { fileName, guardExport } from '@main/share'
@@ -19,7 +18,6 @@ import { testManagement } from './integrations/testmgmt'
 
 export async function emailReport(sessionId: ID, to?: string): Promise<void> {
   guardExport()
-  requireFeature('email')
   const session = db.sessions.get(sessionId)!
   const d = reportData(sessionId)
   const html = reportHtml(d)
@@ -36,7 +34,6 @@ export async function emailReport(sessionId: ID, to?: string): Promise<void> {
 
 export async function publishReport(sessionId: ID, kind: DocsKind): Promise<string> {
   guardExport()
-  requireFeature('docs')
   const d = reportData(sessionId)
   const s = d.session
   const input: PublishInput = {
@@ -63,7 +60,6 @@ export async function publishReport(sessionId: ID, kind: DocsKind): Promise<stri
 
 /** Push this session's test cases and their pass/fail results to a test-management tool. */
 export async function pushTestManagement(sessionId: ID, kind: TestMgmtKind, projectKey: string, folder?: string, planKey?: string) {
-  requireFeature('testManagement')
   const { session, steps } = load(sessionId)
   const failed = new Set(steps.filter((s) => s.status === 'failed').map((s) => s.id))
   const cases = buildTestCases(session, steps).map((c) => ({ ...c, status: (c.stepIds ?? []).some((id) => failed.has(id)) ? ('failed' as const) : ('passed' as const) }))
@@ -76,7 +72,6 @@ export async function pushTestManagement(sessionId: ID, kind: TestMgmtKind, proj
 
 /** Open a pull request that adds generated tests (one or many sessions) to a repository. */
 export async function pullRequest(sessionIds: ID[], kind: RepoKind, repo: string, baseBranch?: string, path?: string) {
-  requireFeature('pullRequests')
   const settings = getSettings().script
   const items = sessionIds.map((id) => {
     const { session, steps } = load(id)
@@ -84,7 +79,7 @@ export async function pullRequest(sessionIds: ID[], kind: RepoKind, repo: string
   })
   const files =
     items.length === 1
-      ? generateScript(items[0].session, items[0].steps, { ...settings, pageObjects: settings.pageObjects && can('pageObjects') }).project
+      ? generateScript(items[0].session, items[0].steps, { ...settings, pageObjects: settings.pageObjects }).project
       : generateSuiteProject(items, settings)
   const prefix = (path ?? '').replace(/^\/|\/$/g, '')
   const title = items.length === 1 ? `Add UI test: ${items[0].session.title}` : `Add ${items.length} UI tests from Tracewise`

@@ -1,15 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { DeepPartial } from '@shared/api'
-import { hasFeature, type Feature } from '@shared/editions'
-import type { LicenseInfo, Policy, RecorderState, Settings } from '@shared/types'
+import type { Policy, RecorderState, Settings } from '@shared/types'
 import { api } from './api'
 import { setLocale } from '@/i18n'
 
 interface Store {
-  license: LicenseInfo | null
   policy: Policy | null
   permissions: Record<string, boolean>
-  setLicense(l: LicenseInfo): void
   settings: Settings | null
   update(patch: DeepPartial<Settings>): Promise<Settings>
   reload(): Promise<void>
@@ -22,7 +19,6 @@ const Ctx = createContext<Store | null>(null)
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [recorder, setRecorder] = useState<RecorderState>(idle)
-  const [license, setLicense] = useState<LicenseInfo | null>(null)
   const [policy, setPolicy] = useState<Policy | null>(null)
   const [permissions, setPermissions] = useState<Record<string, boolean>>({ fileDefects: true, editTemplates: true, manageKeys: true, manageProjects: true })
 
@@ -40,10 +36,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     void reload()
     void api.recorder.state().then(setRecorder)
-    void api.license.info().then(setLicense)
     void api.settings.policy().then(setPolicy)
     void api.team.permissions().then(setPermissions)
-    const offLicense = api.on('license:changed', (l) => setLicense(l as LicenseInfo))
     const offSettings = api.on('settings:changed', (s) => {
       setSettings(s as Settings)
       void api.team.permissions().then(setPermissions)
@@ -52,23 +46,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       offSettings()
       offRecorder()
-      offLicense()
     }
   }, [reload])
 
-  return <Ctx.Provider value={{ settings, update, reload, recorder, license, policy, permissions, setLicense }}>{children}</Ctx.Provider>
+  return <Ctx.Provider value={{ settings, update, reload, recorder, policy, permissions }}>{children}</Ctx.Provider>
 }
 
 export function useStore(): Store {
   const ctx = useContext(Ctx)
   if (!ctx) throw new Error('useStore outside StoreProvider')
   return ctx
-}
-
-/** Whether the current license unlocks a feature. */
-export function useFeature(feature: Feature): boolean {
-  const { license } = useStore()
-  return license ? hasFeature(license, feature) : true
 }
 
 /** Apply theme, accent, density and font scale to the document. */

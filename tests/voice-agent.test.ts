@@ -7,7 +7,6 @@ import type { CommandResult, VoiceCommand } from '../src/shared/voice'
 const settings: Settings = structuredClone(DEFAULT_SETTINGS)
 const replies: string[] = []
 vi.mock('@main/settings', () => ({ getSettings: () => settings }))
-vi.mock('@main/license', () => ({ can: () => true, requireFeature: () => undefined }))
 vi.mock('@main/integrations/base', () => ({ connection: () => ({ values: {}, secret: 'test-key' }) }))
 vi.mock('@main/ai', () => ({
   gateway: {

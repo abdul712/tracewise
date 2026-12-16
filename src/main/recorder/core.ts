@@ -12,7 +12,7 @@ import { EmbeddedDriver } from './drivers/embedded'
 import type { DriverEvent, DriverHost, DriverResult, Emitted, RecorderDriver } from './drivers/types'
 import { CommandError, outline, runCommand, type CommandHost, type PageOutline } from './commands'
 import { sanitizeEmitted } from './emitted'
-import { pro, ProOnlyError, type VideoCaptureLike } from '../pro'
+import { ext, type VideoCaptureLike } from '../features'
 
 /** Actions after which the page usually changes, so a screenshot is worth taking in "on change" mode. */
 const CHANGES_PAGE = new Set<StepAction>(['navigate', 'click', 'dblclick', 'press', 'assert', 'fail', 'screenshot', 'note', 'upload', 'voice'])
@@ -34,9 +34,9 @@ export function hostAllowed(url: string, allowlist: string[]): boolean {
 }
 
 export interface RecorderOptions {
-  /** Full session video (Pro). */
+  /** Full session video. */
   video: boolean
-  /** Instant replay clips around failures (Pro). */
+  /** Instant replay clips around failures. */
   instantReplay: boolean
   tester: string
   /** Speech-to-text for voice notes; resolves to the transcript. */
@@ -45,10 +45,7 @@ export interface RecorderOptions {
 
 function createDriver(mode: CaptureMode): RecorderDriver {
   if (mode === 'embedded') return new EmbeddedDriver()
-  if (mode === 'screen') {
-    if (!pro.screenDriver) throw new ProOnlyError('Screen recording')
-    return pro.screenDriver()
-  }
+  if (mode === 'screen') return ext.screenDriver()
   return new BrowserDriver()
 }
 
@@ -135,7 +132,7 @@ export class RecorderEngine extends EventEmitter {
     this.clipped.clear()
     this.pendingClips = []
     const mode = input.mode ?? settings.capture.mode
-    this.video = (options.video || options.instantReplay) && pro.video ? pro.video.create(settings.capture.replayMinutes * 60_000, options.video) : null
+    this.video = (options.video || options.instantReplay) ? ext.video.create(settings.capture.replayMinutes * 60_000, options.video) : null
 
     const now = Date.now()
     const session: Session = {

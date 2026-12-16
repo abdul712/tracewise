@@ -78,7 +78,7 @@ function scaffold(fw: ScriptFramework): FrameworkGenerator['scaffold'] {
   }
 }
 
-/** Register the Pro test frameworks with the core code generator. */
+/** Register the Cypress and Selenium generators with the core code generator. */
 export function registerFrameworks() {
   registerGenerator('cypress', { generate: (plan, s) => generateCypress(plan, s.dataDriven), scaffold: scaffold('cypress') })
   registerGenerator('selenium-java', { generate: (plan) => generateSelenium(plan, 'java'), scaffold: scaffold('selenium-java') })

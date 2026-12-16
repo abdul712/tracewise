@@ -47,11 +47,8 @@ function httpBackend(port: number, token: string): Backend {
 async function localBackend(): Promise<Backend> {
   const db = await import('./db')
   await db.openDb()
-  const { pro, ProOnlyError } = await import('./pro')
-  const runs = () => {
-    if (!pro.runs) throw new ProOnlyError('Replay and regression suites')
-    return pro.runs
-  }
+  const { ext } = await import('./features')
+  const runs = () => ext.runs
   const { renderExport } = await import('./exports')
   const { searchSessions } = await import('./artifacts')
   const save = <T>(v: T) => {

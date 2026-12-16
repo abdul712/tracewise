@@ -20,7 +20,7 @@ export interface ProjectOutput extends ScriptOutput {
 
 export type ScriptSettings = Settings['script']
 
-/** A test framework other than Playwright. Cypress and Selenium are registered by the Pro build. */
+/** A test framework other than Playwright. Cypress and Selenium register at startup (`codegen/register.ts`); plugins can add more. */
 export interface FrameworkGenerator {
   generate(plan: Plan, s: ScriptSettings): { files: GeneratedFile[]; main: GeneratedFile; stepLines: Record<string, number> }
   /** Config, dependency and README files around the tests (CI files are added by the core). */
@@ -35,7 +35,7 @@ export function registerGenerator(fw: ScriptFramework, g: FrameworkGenerator) {
 
 export class FrameworkUnavailableError extends Error {
   constructor(fw: ScriptFramework) {
-    super(`${fw.startsWith('selenium') ? 'Selenium' : 'Cypress'} export is part of Tracewise Pro. This build generates Playwright tests.`)
+    super(`No code generator is registered for ${fw}.`)
   }
 }
 

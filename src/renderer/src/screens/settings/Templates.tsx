@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { ImagePlus, Plus, Trash2, X } from 'lucide-react'
 import type { DefectTemplate, ReportBranding, Severity } from '@shared/types'
-import { Gate } from '@/components/Gate'
 import { Badge, Button, Card, Dialog, Field, Input, Switch } from '@/components/ui'
 import { useStore } from '@/lib/store'
 import { cn } from '@/lib/utils'
@@ -38,7 +37,7 @@ export function TemplatesSection() {
   const canEdit = permissions.editTemplates
   const saveTemplates = (defects: DefectTemplate[], defaultDefect = t.defaultDefect) => update({ templates: { ...t, defects, defaultDefect } })
   return (
-    <Gate feature="templates" title="Templates are in Tracewise Team" body="Custom defect layouts, field mapping per project, and branded reports shared across your team.">
+    <>
       <Section
         title="Defect templates"
         description="Choose sections, a title prefix, labels, severity-to-priority mapping and custom tracker fields. Assign a template per project in Settings → Projects."
@@ -90,7 +89,7 @@ export function TemplatesSection() {
           }}
         />
       )}
-    </Gate>
+    </>
   )
 }
 

@@ -5,9 +5,8 @@ import { AppWindow, Compass, Globe, ListChecks, Monitor, Play, Plus, Search, Spa
 import type { StoryRef } from '@shared/api'
 import type { BrowserChannel, CaptureMode, Project, SessionType } from '@shared/types'
 import { api } from '@/lib/api'
-import { useFeature, useStore } from '@/lib/store'
+import { useStore } from '@/lib/store'
 import { cn, errorMessage } from '@/lib/utils'
-import { EditionBadge } from './Gate'
 import { Button, Dialog, Field, Input, Select, Textarea } from './ui'
 
 const TYPES: { id: SessionType; label: string; hint: string; icon: typeof ListChecks }[] = [
@@ -38,7 +37,6 @@ export interface NewSessionPrefill {
 export function NewSessionDialog({ open, onOpenChange, prefill }: { open: boolean; onOpenChange(v: boolean): void; prefill?: NewSessionPrefill }) {
   const { settings, update, recorder } = useStore()
   const navigate = useNavigate()
-  const screenOk = useFeature('screenMode')
   const [projects, setProjects] = useState<Project[]>([])
   const [projectId, setProjectId] = useState<string>('')
   const [title, setTitle] = useState('')
@@ -62,7 +60,7 @@ export function NewSessionDialog({ open, onOpenChange, prefill }: { open: boolea
       setProjects(list)
       if (list.length === 1 && !projectId) setProjectId(list[0].id)
     })
-    setMode(settings?.capture.mode === 'screen' && !screenOk ? 'browser' : (settings?.capture.mode ?? 'browser'))
+    setMode(settings?.capture.mode ?? 'browser')
     if (prefill?.url) setUrl(prefill.url)
     if (prefill?.title) setTitle(prefill.title)
     if (prefill?.type) setType(prefill.type)
@@ -193,12 +191,10 @@ export function NewSessionDialog({ open, onOpenChange, prefill }: { open: boolea
                 role="radio"
                 aria-checked={mode === id}
                 title={hint}
-                disabled={id === 'screen' && !screenOk}
                 onClick={() => setMode(id)}
                 className={cn('flex h-8 flex-1 items-center justify-center gap-1.5 rounded-sm text-[12.5px] disabled:opacity-50', mode === id ? 'bg-active font-medium' : 'text-muted hover:text-fg')}
               >
                 <Icon className="size-3.5" /> {label}
-                {id === 'screen' && <EditionBadge feature="screenMode" className="ml-1" />}
               </button>
             ))}
           </div>

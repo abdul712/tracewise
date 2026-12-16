@@ -3,7 +3,6 @@ import * as db from '@main/db'
 import { bus } from '@main/events'
 import { isConnected } from '@main/integrations/base'
 import { tracker } from '@main/integrations/trackers'
-import { can } from '@main/license'
 import { verifyDefect } from './runs'
 import { getSettings } from '@main/settings'
 
@@ -21,7 +20,7 @@ export function onDefectsChanged(fn: () => void) {
  * to resolved, optionally replay its session to verify the fix.
  */
 export async function syncNow(): Promise<{ updated: number; verified: number; errors: string[] }> {
-  if (syncing || !can('twoWaySync')) return { updated: 0, verified: 0, errors: [] }
+  if (syncing) return { updated: 0, verified: 0, errors: [] }
   syncing = true
   const errors: string[] = []
   let updated = 0
@@ -53,7 +52,7 @@ export async function syncNow(): Promise<{ updated: number; verified: number; er
       }
     }
     const s = getSettings().sync
-    if (s.verifyOnResolve && can('fixVerification')) {
+    if (s.verifyOnResolve) {
       for (const d of toVerify) {
         if (d.verification) continue
         try {

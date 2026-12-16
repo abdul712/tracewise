@@ -36,10 +36,6 @@ const tw = (fn, arg) => win.evaluate(fn, arg)
 await win.waitForSelector('text=One session. Every QA artifact.')
 await tw(() => window.tracewise.settings.update({ onboarded: true, profile: { name: 'QA Bot', email: 'qa@example.com' } }))
 
-// Pro/Team features: development builds unlock every edition.
-const lic = await tw(() => window.tracewise.license.info())
-check('development build unlocks all editions', lic.status === 'dev', lic.status)
-
 const info = await tw(() => window.tracewise.app.info())
 if (!info.ffmpeg) await tw(() => window.tracewise.app.installVideoSupport())
 await tw(() =>
@@ -329,7 +325,7 @@ try {
 
 log('Screens')
 // ---------- Screens ----------
-for (const [hash, name] of [['#/', 'home'], ['#/reports', 'reports'], ['#/defects', 'defects'], ['#/settings/integrations', 'settings-integrations'], ['#/settings/license', 'settings-license'], ['#/settings/platform', 'settings-platform']]) {
+for (const [hash, name] of [['#/', 'home'], ['#/reports', 'reports'], ['#/defects', 'defects'], ['#/settings/integrations', 'settings-integrations'], ['#/settings/platform', 'settings-platform']]) {
   await win.evaluate((h) => (location.hash = h), hash)
   await sleep(1000)
   await win.screenshot({ path: join(shots, `${name}.png`) })

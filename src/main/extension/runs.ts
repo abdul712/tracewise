@@ -6,7 +6,6 @@ import { record } from '@main/audit'
 import * as db from '@main/db'
 import { bus } from '@main/events'
 import { tracker } from '@main/integrations/trackers'
-import { can, requireFeature } from '@main/license'
 import { readMedia } from '@main/media'
 import { replaySession } from './replay'
 import { getSecret, hasSecret, removeSecret, setSecret } from '@main/secrets'
@@ -39,7 +38,7 @@ function options(kind: Run['kind'], extra: Partial<Parameters<typeof replaySessi
     settings: s,
     attempts: s.replay.attempts,
     heal: s.replay.heal,
-    aiHeal: s.replay.aiHeal && can('selfHealing') && gateway.hasModel('heal'),
+    aiHeal: s.replay.aiHeal && gateway.hasModel('heal'),
     headless: s.replay.headless,
     secrets: {},
     failOnErrors: true,
@@ -51,7 +50,6 @@ function options(kind: Run['kind'], extra: Partial<Parameters<typeof replaySessi
 
 /** Replay one session N times; flags flaky steps and proposes healed locators. */
 export async function replay(sessionId: ID, opts: { attempts?: number; headless?: boolean } = {}): Promise<Run> {
-  requireFeature('replay')
   if (running.has(sessionId)) throw new Error('This session is already replaying.')
   const session = db.sessions.get(sessionId)
   if (!session) throw new Error('Session not found.')
@@ -96,7 +94,6 @@ export function acceptHealing(runId: ID, stepIds?: ID[]) {
 // ---------- Suites ----------
 
 export function saveSuite(suite: Partial<Suite> & { name: string }): Suite {
-  requireFeature('suites')
   const s: Suite = { id: suite.id || randomUUID(), name: suite.name, projectId: suite.projectId ?? null, sessionIds: suite.sessionIds ?? [], autoAdd: suite.autoAdd ?? false, createdAt: suite.createdAt ?? Date.now(), lastRun: suite.lastRun }
   db.suites.save(s)
   return s
@@ -105,7 +102,7 @@ export function saveSuite(suite: Partial<Suite> & { name: string }): Suite {
 /** The regression suite grows from passed sessions. */
 export function autoAddToSuites(sessionId: ID) {
   const session = db.sessions.get(sessionId)
-  if (!session || (session.failureCount ?? 0) > 0 || !can('suites')) return
+  if (!session || (session.failureCount ?? 0) > 0) return
   for (const suite of db.suites.list()) {
     if (!suite.autoAdd || suite.sessionIds.includes(sessionId)) continue
     if (suite.projectId && suite.projectId !== session.projectId) continue
@@ -114,7 +111,6 @@ export function autoAddToSuites(sessionId: ID) {
 }
 
 export async function runSuite(suiteId: ID): Promise<Run> {
-  requireFeature('suites')
   const suite = db.suites.get(suiteId)
   if (!suite) throw new Error('Suite not found.')
   const parent: Run = { id: randomUUID(), kind: 'suite', suiteId, attempts: 1, status: 'running', startedAt: Date.now(), results: [], flakySteps: [], healed: [], children: [] }
@@ -146,7 +142,6 @@ export async function runSuite(suiteId: ID): Promise<Run> {
  * The result is commented on the tracker issue, with the failure screenshot when it still fails.
  */
 export async function verifyDefect(defectId: ID): Promise<Run> {
-  requireFeature('fixVerification')
   const defect = db.defects.get(defectId)
   if (!defect) throw new Error('Defect not found.')
   const session = db.sessions.get(defect.sessionId)

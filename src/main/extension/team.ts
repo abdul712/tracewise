@@ -5,7 +5,6 @@ import { buildTestCases } from '@shared/testcases'
 import type { DefectTemplate, ID, Project, PromptTemplate, Role, Session, Settings, Step, StepComment } from '@shared/types'
 import { record, setAuditForwarder } from '@main/audit'
 import * as db from '@main/db'
-import { requireFeature } from '@main/license'
 import { readMedia, storeMedia } from '@main/media'
 import { getSecret, removeSecret, setSecret } from '@main/secrets'
 import { getSettings, updateSettings } from '@main/settings'
@@ -75,7 +74,6 @@ export async function register(input: { email: string; password: string; name: s
 
 /** SSO (OIDC or SAML, configured on the server) through the system browser; returns via tracewise://auth. */
 export async function signInSso(workspaceSlug: string) {
-  requireFeature('sso')
   const state = randomUUID()
   pendingSso = state
   await shell.openExternal(`${server()}/api/auth/sso/start?workspace=${encodeURIComponent(workspaceSlug)}&state=${state}&redirect=${encodeURIComponent('tracewise://auth')}`)
@@ -136,7 +134,6 @@ export async function pullConfig() {
 }
 
 export async function pushConfig() {
-  requireFeature('teamWorkspace')
   requirePermission('editTemplates')
   const s = getSettings()
   await api('/api/workspace/config', {
@@ -163,7 +160,6 @@ export async function setMemberRole(userId: string, role: Role) {
 
 /** Upload a redacted session so teammates (and guests with the link) can view it and comment on steps. */
 export async function shareSession(sessionId: ID, opts: { public: boolean }): Promise<string> {
-  requireFeature('sharing')
   const session = db.sessions.get(sessionId)
   if (!session) throw new Error('Session not found.')
   const steps = db.steps.bySession(sessionId)
@@ -230,7 +226,6 @@ export interface GuestReport {
 }
 
 export async function guestReports(): Promise<GuestReport[]> {
-  requireFeature('sharing')
   return api<GuestReport[]>('/api/guest-reports')
 }
 

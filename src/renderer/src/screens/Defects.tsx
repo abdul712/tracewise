@@ -5,12 +5,11 @@ import { DropdownMenu, Tabs } from 'radix-ui'
 import { Bug, CheckCircle2, ExternalLink, Inbox, MoreHorizontal, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
 import type { GuestReport } from '@shared/api'
 import type { Defect } from '@shared/types'
-import { EditionBadge } from '@/components/Gate'
 import { PageHeader } from '@/components/PageHeader'
 import { Badge, Button, Card, EmptyState, Spinner } from '@/components/ui'
 import { t } from '@/i18n'
 import { api } from '@/lib/api'
-import { useFeature, useStore } from '@/lib/store'
+import { useStore } from '@/lib/store'
 import { cn, errorMessage, relativeTime } from '@/lib/utils'
 
 const SEV_TONE = { blocker: 'fail', critical: 'fail', major: 'warn', minor: 'neutral', trivial: 'neutral' } as const
@@ -18,9 +17,6 @@ const SEV_TONE = { blocker: 'fail', critical: 'fail', major: 'warn', minor: 'neu
 export function DefectsScreen() {
   const navigate = useNavigate()
   const { settings } = useStore()
-  const syncOk = useFeature('twoWaySync')
-  const verifyOk = useFeature('fixVerification')
-  const sharing = useFeature('sharing')
   const [defects, setDefects] = useState<Defect[] | null>(null)
   const [filter, setFilter] = useState<'all' | 'draft' | 'filed' | 'resolved'>('all')
   const [syncing, setSyncing] = useState(false)
@@ -33,8 +29,8 @@ export function DefectsScreen() {
     return api.on('defects:changed', load)
   }, [load])
   useEffect(() => {
-    if (sharing && settings?.team.user) api.team.guestReports().then(setGuests, () => setGuests([]))
-  }, [sharing, settings?.team.user])
+    if (settings?.team.user) api.team.guestReports().then(setGuests, () => setGuests([]))
+  }, [settings?.team.user])
 
   const shown = (defects ?? []).filter((d) => filter === 'all' || (filter === 'resolved' ? d.trackerResolved : d.status === filter && !(filter === 'filed' && d.trackerResolved)))
 
@@ -72,8 +68,8 @@ export function DefectsScreen() {
         title={t('nav.defects')}
         subtitle={defects ? `${defects.filter((d) => d.status === 'filed').length} filed · ${defects.filter((d) => d.status === 'draft').length} drafts · ${defects.filter((d) => d.trackerResolved).length} resolved` : undefined}
         actions={
-          <Button size="sm" onClick={() => void sync()} loading={syncing} disabled={!syncOk}>
-            <RefreshCw /> Sync statuses <EditionBadge feature="twoWaySync" />
+          <Button size="sm" onClick={() => void sync()} loading={syncing}>
+            <RefreshCw /> Sync statuses
           </Button>
         }
       />
@@ -131,7 +127,7 @@ export function DefectsScreen() {
                     ) : (
                       <Badge>Draft</Badge>
                     )}
-                    {d.status === 'filed' && <DefectMenu defect={d} verifyOk={verifyOk} syncOk={syncOk} busy={busy === d.id} onVerify={() => void verify(d)} onChanged={load} />}
+                    {d.status === 'filed' && <DefectMenu defect={d} busy={busy === d.id} onVerify={() => void verify(d)} onChanged={load} />}
                   </div>
                 ))
               )}
@@ -146,11 +142,11 @@ export function DefectsScreen() {
   )
 }
 
-function DefectMenu({ defect, verifyOk, syncOk, busy, onVerify, onChanged }: { defect: Defect; verifyOk: boolean; syncOk: boolean; busy: boolean; onVerify(): void; onChanged(): void }) {
+function DefectMenu({ defect, busy, onVerify, onChanged }: { defect: Defect; busy: boolean; onVerify(): void; onChanged(): void }) {
   const [transitions, setTransitions] = useState<{ id: string; name: string }[] | null>(null)
   const item = 'flex h-8 cursor-default items-center gap-2 rounded-sm px-2 text-[13px] outline-none data-[highlighted]:bg-hover data-[disabled]:opacity-45 [&_svg]:size-4 [&_svg]:text-muted'
   return (
-    <DropdownMenu.Root onOpenChange={(o) => o && syncOk && !transitions && void api.trackers.transitions(defect.id).then(setTransitions, () => setTransitions([]))}>
+    <DropdownMenu.Root onOpenChange={(o) => o && !transitions && void api.trackers.transitions(defect.id).then(setTransitions, () => setTransitions([]))}>
       <DropdownMenu.Trigger asChild>
         <Button size="icon-sm" variant="ghost" aria-label="Defect actions" loading={busy}>
           <MoreHorizontal />
@@ -158,12 +154,12 @@ function DefectMenu({ defect, verifyOk, syncOk, busy, onVerify, onChanged }: { d
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-56 rounded-md border border-line bg-panel p-1 shadow-lg">
-          <DropdownMenu.Item className={item} disabled={!verifyOk} onSelect={onVerify}>
-            <CheckCircle2 /> Verify fix now {!verifyOk && <span className="ml-auto text-[10px] text-accent">ENTERPRISE</span>}
+          <DropdownMenu.Item className={item} onSelect={onVerify}>
+            <CheckCircle2 /> Verify fix now
           </DropdownMenu.Item>
-          {syncOk && <DropdownMenu.Separator className="my-1 h-px bg-line" />}
-          {syncOk && <DropdownMenu.Label className="px-2 py-1 text-[11px] font-semibold text-subtle uppercase">Move to</DropdownMenu.Label>}
-          {syncOk && !transitions && (
+          <DropdownMenu.Separator className="my-1 h-px bg-line" />
+          <DropdownMenu.Label className="px-2 py-1 text-[11px] font-semibold text-subtle uppercase">Move to</DropdownMenu.Label>
+          {!transitions && (
             <div className="px-2 py-1">
               <Spinner />
             </div>

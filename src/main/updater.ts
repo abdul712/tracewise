@@ -3,7 +3,6 @@ import { app, dialog, shell } from 'electron'
 import { autoUpdater } from 'electron-updater'
 import type { UpdateStatus } from '@shared/api'
 import { record } from './audit'
-import { BUILD, can } from './license'
 import { getSettings, onSettingsChange } from './settings'
 import { userPath } from './vault'
 import { broadcast } from './windows'
@@ -31,10 +30,9 @@ export function compareVersions(a: string, b: string): number {
 
 function feedBase(): string {
   const custom = getSettings().enterprise.updateServerUrl
-  if (custom && can('onPremUpdates')) return custom.replace(/\/+$/, '')
+  if (custom) return custom.replace(/\/+$/, '')
   if (import.meta.env.MAIN_VITE_UPDATE_URL) return import.meta.env.MAIN_VITE_UPDATE_URL.replace(/\/+$/, '')
-  // Community builds update from public GitHub Releases; Pro builds from the commercial download server.
-  return BUILD === 'pro' ? 'https://downloads.tracewise.app/pro' : 'https://github.com/abdul712/tracewise/releases/latest/download'
+  return 'https://github.com/abdul712/tracewise/releases/latest/download'
 }
 
 /**
@@ -81,7 +79,7 @@ export function initUpdater() {
     autoUpdater.allowPrerelease = s.updates.channel === 'beta'
     autoUpdater.channel = s.updates.channel === 'beta' ? 'beta' : 'latest'
     autoUpdater.autoDownload = s.updates.auto
-    if (s.enterprise.updateServerUrl && can('onPremUpdates')) autoUpdater.setFeedURL({ provider: 'generic', url: s.enterprise.updateServerUrl })
+    if (s.enterprise.updateServerUrl) autoUpdater.setFeedURL({ provider: 'generic', url: s.enterprise.updateServerUrl })
   }
   apply()
   onSettingsChange(apply)

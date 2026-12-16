@@ -4,7 +4,6 @@ import { join } from 'node:path'
 import { app, dialog, ipcMain, shell, type IpcMainEvent, type IpcMainInvokeEvent } from 'electron'
 import { API_METHODS, type DashboardData, type DeepPartial, type ExportFormat, type HomeStats, type StartSessionInput } from '@shared/api'
 import { DEFAULT_PROMPTS, DEFAULT_SETTINGS } from '@shared/defaults'
-import { isReadOnly } from '@shared/editions'
 import { sessionContext } from '@shared/defect'
 import { parseCommands } from '@shared/voice'
 import { integration } from '@shared/integrations'
@@ -20,13 +19,12 @@ import { integrationAccount } from './integrations/base'
 import { testIntegration } from './integrations/test'
 import { tracker } from './integrations/trackers'
 import type { JiraConnector } from './integrations/trackers/jira'
-import * as license from './license'
 import { deleteSessionMedia, storeMedia } from './media'
 import { exporters, listPlugins, pluginsDir, runExporter, setPluginEnabled } from './plugins'
 import { getPolicy } from './policy'
 import { downloadSpeechModel, removeSpeechModel, speechStatus } from './speech'
 import type { RecorderEngine } from './recorder/core'
-import { canDo, isProBuild, pro, proOnly, requirePermission, type Handler } from './pro'
+import { canDo, ext, requirePermission, type Handler } from './features'
 import { getSecret, providerAccount, removeSecret, setSecret } from './secrets'
 import { deepMerge, exportableSettings, getSettings, replaceSettings, updateSettings } from './settings'
 import * as share from './share'
@@ -37,10 +35,6 @@ import { broadcast, closeRecorderBar, isAppUrl, openRecorderBar, setBarExpanded,
 /** IPC is only for Tracewise's own pages, never for a recorded site or any other frame. */
 export function fromApp(e: IpcMainEvent | IpcMainInvokeEvent): boolean {
   return isAppUrl(e.senderFrame?.url ?? '')
-}
-
-function guardWritable() {
-  if (isReadOnly(license.licenseInfo())) throw new Error('Tracewise is in read-only mode because the license could not be validated for 7 days. Connect to the internet, then try again.')
 }
 
 function stats(): HomeStats {
@@ -108,7 +102,7 @@ async function saveWithDialog(defaultPath: string, data: Buffer | string): Promi
 export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void; unregister(): void }) {
   const handlers: Record<string, Record<string, Handler>> = {
     app: {
-      info: () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch, ffmpeg: pro.video?.available() ?? false, build: isProBuild ? ('pro' as const) : ('community' as const), pluginsDir: pluginsDir(), apiPort: getSettings().api.enabled ? getSettings().api.port : null }),
+      info: () => ({ version: app.getVersion(), platform: process.platform, arch: process.arch, ffmpeg: ext.video.available(), pluginsDir: pluginsDir(), apiPort: getSettings().api.enabled ? getSettings().api.port : null }),
       openExternal: (url: string) => {
         if (/^https?:\/\//.test(url) || url.startsWith('mailto:')) return shell.openExternal(url)
       },
@@ -118,7 +112,7 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
         return shell.openPath(p)
       },
       showWindow: () => showMainWindow(),
-      installVideoSupport: () => (pro.video ? pro.video.install() : proOnly('Video recording')()),
+      installVideoSupport: () => ext.video.install(),
       diagnostics: () => diagnosticsBundle(),
       releaseNotes: () => pendingReleaseNotes(),
       /** Feedback opens a prefilled GitHub issue; the diagnostics bundle is saved for the user to attach. */
@@ -151,31 +145,6 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
         const merged = deepMerge(structuredClone(DEFAULT_SETTINGS), { ...incoming, onboarded: true })
         record('settings.import', filePaths[0])
         return replaceSettings(merged)
-      },
-    },
-    license: {
-      info: () => license.licenseInfo(),
-      activate: async (key: string) => {
-        const info = await license.activate(key)
-        broadcast('license:changed', info)
-        record('license.activate', info.email ?? '', info.edition)
-        return info
-      },
-      deactivate: async () => {
-        const info = await license.deactivate()
-        broadcast('license:changed', info)
-        record('license.deactivate', info.machineId)
-        return info
-      },
-      startTrial: () => {
-        const info = license.startTrial()
-        broadcast('license:changed', info)
-        return info
-      },
-      refresh: async () => {
-        const info = await license.validateOnline()
-        broadcast('license:changed', info)
-        return info
       },
     },
     projects: {
@@ -214,24 +183,20 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
       defects: () => db.defects.list(),
       stats: () => stats(),
       dashboard: () => {
-        license.requireFeature('dashboards')
         return dashboard()
       },
       search: (q: string) => artifacts.searchSessions(q),
-      addComment: proOnly('Debrief comments'),
     },
     recorder: {
       start: async (input: StartSessionInput) => {
-        guardWritable()
         const s = getSettings()
         const mode = input.mode ?? s.capture.mode
-        if (mode === 'screen') license.requireFeature('screenMode')
         const project = input.projectId ? (db.projects.list().find((p) => p.id === input.projectId) ?? null) : null
         const session = await engine.start({ ...input, mode }, s, project, {
-          video: s.capture.video && license.can('video') && (pro.video?.available() ?? false),
-          instantReplay: license.can('instantReplay') && (pro.video?.available() ?? false),
+          video: s.capture.video && ext.video.available(),
+          instantReplay: ext.video.available(),
           tester: s.team.user?.name || s.profile.name,
-          transcribe: license.can('voiceNotes') ? (audio, mime, sessionId) => gateway.transcribe(audio, mime, { sessionId }) : undefined,
+          transcribe: (audio, mime, sessionId) => gateway.transcribe(audio, mime, { sessionId }),
         })
         openRecorderBar(s.recorderLayout)
         hotkeys.register()
@@ -255,20 +220,17 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
       state: () => engine.state(),
       focusBar: () => setBarExpanded(false),
       voice: (audio: ArrayBuffer, mime: string, transcript?: string) => {
-        license.requireFeature('voiceNotes')
         return engine.voiceNote(Buffer.from(audio), mime, transcript)
       },
-      /** Voice commands are free. Requests the grammar cannot read go to the Pro voice agent when it is on. */
+      /** Voice commands are free. Requests the grammar cannot read go to the voice agent when it is on. */
       command: async (text: string) => {
-        guardWritable()
         const { commands, unknown } = parseCommands(text)
         const voice = getSettings().voice
-        if ((unknown.length || !commands.length) && voice.agent && pro.voice && license.can('voiceAgent')) return pro.voice.agent(text, { engine, broadcast })
+        if ((unknown.length || !commands.length) && voice.agent) return ext.voice.agent(text, { engine, broadcast })
         return engine.command(text)
       },
       setListening: (on: boolean) => engine.setListening(on),
       saveReplay: () => {
-        license.requireFeature('instantReplay')
         return engine.saveInstantReplay()
       },
     },
@@ -279,10 +241,7 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
       transcribe: (audio: ArrayBuffer, mime: string) => gateway.transcribe(Buffer.from(audio), mime, { sessionId: engine.currentSession?.id }),
     },
     voice: {
-      realtimeStart: proOnly('Realtime voice'),
-      realtimeAudio: proOnly('Realtime voice'),
       realtimeStop: () => undefined,
-      testRealtime: proOnly('Realtime voice'),
     },
     media: {
       saveAnnotated: (sessionId: ID, stepId: ID | undefined, pngBase64: string) => storeMedia(sessionId, 'annotated', 'image/png', Buffer.from(pngBase64, 'base64'), stepId),
@@ -353,13 +312,6 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
         return p
       },
       exportMedia: (sessionId: ID, kind: 'har' | 'trace' | 'video') => share.exportMedia(sessionId, kind),
-      email: proOnly('Email reports'),
-      publish: proOnly('Publishing to Confluence, Notion and SharePoint'),
-      pushTestManagement: proOnly('Test management integrations'),
-      testManagementProjects: proOnly('Test management integrations'),
-      pullRequest: proOnly('Pull requests'),
-      repos: proOnly('Pull requests'),
-      triggerCi: proOnly('Jenkins triggers'),
       summarize: (sessionId: ID) => artifacts.summarize(sessionId),
     },
     integrations: {
@@ -382,33 +334,24 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
     trackers: {
       meta: (kind: TrackerKind, projectKey?: string) => tracker(kind).meta(projectKey),
       file: (defectId: ID, kind: TrackerKind, fields: Parameters<typeof artifacts.fileDefect>[2]) => {
-        guardWritable()
         requirePermission('fileDefects')
         return artifacts.fileDefect(defectId, kind, fields)
       },
       findStories: (q: string) => (tracker('jira') as JiraConnector).findIssues(q),
-      sync: proOnly('Two-way tracker sync'),
       transitions: (defectId: ID) => {
         const d = db.defects.get(defectId)
         if (!d?.tracker || !d.trackerKey) return []
         return tracker(d.tracker).transitions(d.trackerKey)
       },
-      transition: proOnly('Two-way tracker sync'),
     },
     runs: {
-      replay: proOnly('Replay verification'),
       list: (sessionId?: ID) => (sessionId ? db.runs.bySession(sessionId) : db.runs.list()),
       get: (id: ID) => db.runs.get(id),
-      acceptHealing: proOnly('Self-healing locators'),
       secrets: () => [],
-      setSecret: proOnly('Replay verification'),
-      verify: proOnly('Fix verification'),
     },
     suites: {
       list: () => db.suites.list(),
-      save: proOnly('Regression suites'),
       remove: (id: ID) => db.suites.remove(id),
-      run: proOnly('Regression suites'),
     },
     platform: {
       plugins: () => listPlugins(),
@@ -422,11 +365,9 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
         return deliver(w.url, 'ping', { message: 'Hello from Tracewise' }, w.hasSecret ? getSecret(`webhook:${id}`) : null)
       },
       audit: (sinceDays?: number) => {
-        license.requireFeature('audit')
         return db.audit.list(sinceDays ? Date.now() - sinceDays * 86_400_000 : 0)
       },
       exportAudit: async () => {
-        license.requireFeature('audit')
         const p = await saveWithDialog('tracewise-audit.csv', auditCsv())
         if (p) record('audit.export', p)
         return p
@@ -440,9 +381,7 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
       installOfflineUpdate: () => installOfflinePackage(),
     },
     team: {
-      ...Object.fromEntries(['signIn', 'register', 'signInSso', 'signOut', 'members', 'invite', 'setRole', 'pull', 'push', 'share', 'syncComments'].map((m) => [m, proOnly('Team workspaces')])),
       guestReports: () => [],
-      triage: proOnly('The guest reporting portal'),
       permissions: () => ({ fileDefects: canDo('fileDefects'), editTemplates: canDo('editTemplates'), manageKeys: canDo('manageKeys'), manageProjects: canDo('manageProjects') }),
     },
     updates: {
@@ -452,8 +391,8 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
     },
   }
 
-  // The Pro build replaces the Community fallbacks above with real implementations.
-  for (const [ns, methods] of Object.entries(pro.handlers ?? {})) handlers[ns] = { ...handlers[ns], ...methods }
+  // Feature modules (src/main/extension) add their handlers.
+  for (const [ns, methods] of Object.entries(ext.handlers)) handlers[ns] = { ...handlers[ns], ...methods }
 
   for (const [ns, methods] of Object.entries(API_METHODS)) {
     for (const method of methods) {

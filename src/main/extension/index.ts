@@ -1,8 +1,7 @@
 import type { DocsKind, ID, RepoKind, Role, Suite, TestMgmtKind } from '@shared/types'
 import * as db from '@main/db'
 import { bus } from '@main/events'
-import { requireFeature } from '@main/license'
-import type { ProContext, ProExtension } from '@main/pro'
+import type { ExtensionContext, Extension } from '@main/features'
 import { onSettingsChange } from '@main/settings'
 import { showMainWindow } from '@main/windows'
 import { registerFrameworks } from '@shared/codegen/register'
@@ -29,21 +28,20 @@ import { voiceAgent } from './voice/agent'
 import { realtimeAudio, startRealtime, stopRealtime, testRealtime } from './voice/realtime'
 
 /**
- * Tracewise Pro: the commercial extension bundled by the Pro build as `@pro`.
- * Proprietary. See ../LICENSE.
+ * Feature modules wired into the core through the contract in `../features.ts`.
  */
 
 registerFrameworks()
 
-let proContext: ProContext | null = null
+let extContext: ExtensionContext | null = null
 /** The engine and broadcast, available once the desktop app has started. */
-function context(): ProContext {
-  if (!proContext) throw new Error('Tracewise is still starting.')
-  return proContext
+function context(): ExtensionContext {
+  if (!extContext) throw new Error('Tracewise is still starting.')
+  return extContext
 }
 
-const extension: ProExtension = {
-  name: 'Tracewise Pro',
+const extension: Extension = {
+  name: 'Tracewise features',
 
   handlers: {
     sessions: {
@@ -61,7 +59,6 @@ const extension: ProExtension = {
     trackers: {
       sync: () => syncNow(),
       transition: (defectId: ID, id: string) => {
-        requireFeature('twoWaySync')
         return setTrackerStatus(defectId, id)
       },
     },
@@ -81,7 +78,6 @@ const extension: ProExtension = {
       realtimeAudio: (pcm: ArrayBuffer) => realtimeAudio(pcm),
       realtimeStop: () => stopRealtime(),
       testRealtime: () => {
-        requireFeature('realtimeVoice')
         return testRealtime()
       },
     },
@@ -104,13 +100,12 @@ const extension: ProExtension = {
 
   voice: {
     agent: (text, ctx) => {
-      requireFeature('voiceAgent')
       return voiceAgent(text, ctx)
     },
   },
 
   start(ctx) {
-    proContext = ctx
+    extContext = ctx
     const { broadcast } = ctx
     replayEvents.on('progress', (run) => broadcast('runs:progress', run))
     onDefectsChanged(() => broadcast('defects:changed', null))
