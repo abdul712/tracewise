@@ -12,16 +12,30 @@
 <header><a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="28" height="28">Tracewise</a><nav><a href="index.html">Home</a><a href="index.html#features">Features</a><a href="download.html" aria-current="page">Download</a><a href="https://github.com/abdul712/tracewise/tree/main/docs/guides">Docs</a><a href="license.html">License</a><a href="https://github.com/abdul712/tracewise">GitHub</a></nav></header>
 <main>
 <h1>Download</h1>
-<p class="lead">One free app with every feature. Updates come from GitHub Releases.</p>
-<div class="actions"><a class="button" href="https://github.com/abdul712/tracewise/releases/latest">Download Tracewise</a></div>
-<h2>Install</h2>
+<p class="lead">One free app with every feature, for Windows, macOS and Linux. Installed apps update themselves from GitHub Releases.</p>
+<div class="actions"><a class="button" href="https://github.com/abdul712/tracewise/releases/latest">Download the latest release</a><a class="button secondary" href="https://github.com/abdul712/tracewise/releases">All releases</a></div>
+<p class="prose">On the release page, open <strong>Assets</strong> and pick the file for your system. <code>x.y.z</code> below stands for the version number.</p>
+<h2>Choose your file</h2>
 <div class="table-wrap"><table>
-<tr><th>System</th><th>File</th></tr>
-<tr><td>Windows 10 or later</td><td>Setup .exe (or .msi for managed installs)</td></tr>
-<tr><td>macOS 12 or later</td><td>.dmg for Apple silicon or Intel</td></tr>
-<tr><td>Linux</td><td>.AppImage or .deb</td></tr>
+<tr><th>System</th><th>File</th><th>Notes</th></tr>
+<tr><td>Windows 10 or later</td><td><code>Tracewise-Setup-x.y.z.exe</code></td><td>Recommended. Installs for your user and updates itself.</td></tr>
+<tr><td>Windows, managed installs</td><td><code>Tracewise-x.y.z.msi</code></td><td>For IT teams that deploy software to many computers.</td></tr>
+<tr><td>Windows, no install</td><td><code>Tracewise-Portable-x.y.z.exe</code></td><td>Runs without installing. Does not update itself.</td></tr>
+<tr><td>Mac with Apple silicon (M1 or later)</td><td><code>Tracewise-x.y.z-mac-arm64.dmg</code></td><td>Apple menu &rarr; About This Mac shows "Chip: Apple M&hellip;".</td></tr>
+<tr><td>Mac with an Intel processor</td><td><code>Tracewise-x.y.z-mac-x64.dmg</code></td><td>Apple menu &rarr; About This Mac shows "Processor: Intel&hellip;".</td></tr>
+<tr><td>Linux (Debian, Ubuntu)</td><td><code>tracewise_x.y.z_amd64.deb</code></td><td>Install with <code>sudo apt install ./tracewise_x.y.z_amd64.deb</code>.</td></tr>
+<tr><td>Linux (any distribution)</td><td><code>Tracewise-x.y.z.AppImage</code></td><td>Make it executable (<code>chmod +x</code>), then run it. Updates itself.</td></tr>
 </table></div>
-<p class="prose">Installed Tracewise Pro before? Install this version over it. Your sessions and settings stay.</p>
+<p class="prose">Browser recording uses Google Chrome or Microsoft Edge, so install one of them. The embedded and screen recording modes work without them.</p>
+<h2>First launch</h2>
+<p class="prose">The installers are not code-signed yet, so your system may warn you the first time you open Tracewise.</p>
+<ul class="prose">
+<li><strong>Windows:</strong> if SmartScreen says "Windows protected your PC", choose <strong>More info</strong>, then <strong>Run anyway</strong>.</li>
+<li><strong>macOS:</strong> drag Tracewise to Applications. The first time, right-click it and choose <strong>Open</strong>, or allow it in System Settings &rarr; Privacy &amp; Security &rarr; <strong>Open Anyway</strong>. If macOS says the app "is damaged", run <code>xattr -cr /Applications/Tracewise.app</code> in Terminal, then open it again.</li>
+<li><strong>Linux:</strong> no extra steps.</li>
+</ul>
+<h2>Build it yourself</h2>
+<p class="prose">You can also build Tracewise from source with Node.js 22. See <a href="https://github.com/abdul712/tracewise#build-from-source">Build from source</a> in the README.</p>
 </main>
 <footer><span>© 2026 Tracewise contributors</span><a href="https://github.com/abdul712/tracewise">GitHub</a><a href="license.html">License</a><a href="privacy.html">Privacy</a></footer>
 </body>

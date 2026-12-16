@@ -42,7 +42,13 @@ portable:
   artifactName: ${productName}-Portable-${version}.${ext}
 mac:
   category: public.app-category.developer-tools
-  target: [dmg, zip]
+  # Separate builds for Intel (x64) and Apple silicon (arm64). electron-updater picks the matching zip.
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+    - target: zip
+      arch: [x64, arm64]
+  artifactName: ${productName}-${version}-mac-${arch}.${ext}
   hardenedRuntime: true
   notarize: false
   extendInfo:

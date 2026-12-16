@@ -82,3 +82,4 @@ section:first-child { margin-top: 0; }
 .grid.three { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .grid.three { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 560px) { .grid.three { grid-template-columns: 1fr; } }
+code { font: 0.9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; padding: 1px 4px; }
