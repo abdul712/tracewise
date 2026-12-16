@@ -12,6 +12,14 @@ const ids = new Set(guides.map((g) => g.id))
 const src = (p: string) => readFileSync(join(root, 'src/renderer/src', p), 'utf8')
 
 describe('guide parsing and rendering', () => {
+  it('parses front matter with Windows (CRLF) line endings', () => {
+    const g = parseGuide('docs/guides/07-video.md', '---\r\ntitle: Video\r\ncategory: Reviewing\r\nsummary: Watch it\r\n---\r\n# Video\r\n\r\n## Timeline\r\nText')
+    expect(g.title).toBe('Video')
+    expect(g.summary).toBe('Watch it')
+    expect(g.headings.map((h) => h.text)).toEqual(['Timeline'])
+    expect(g.body).not.toContain('\r')
+  })
+
   it('reads front matter and strips the number prefix from the id', () => {
     const g = parseGuide('docs/guides/07-video.md', '---\ntitle: Video\ncategory: Reviewing\norder: 7\nsummary: Watch it\ntopics: video, clip\n---\n# Video\n\n## Timeline\nText')
     expect(g).toMatchObject({ id: 'video', title: 'Video', category: 'Reviewing', order: 7, summary: 'Watch it', topics: ['video', 'clip'] })

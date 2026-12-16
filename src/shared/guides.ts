@@ -21,7 +21,9 @@ export interface Guide extends GuideMeta {
 export const GUIDE_CATEGORIES = ['Getting started', 'Recording', 'Reviewing', 'Defects', 'Tests and automation', 'Reports and sharing', 'AI', 'Integrations', 'Team', 'Administration', 'Help'] as const
 
 /** Parse `---\nkey: value\n---` front matter. Lists use comma separation. */
-export function parseGuide(file: string, raw: string): Guide {
+export function parseGuide(file: string, input: string): Guide {
+  // Windows checkouts can turn line endings into CRLF; normalise so front matter still parses.
+  const raw = input.replace(/\r\n?/g, '\n')
   const id = file.replace(/^.*\//, '').replace(/\.md$/, '').replace(/^\d+-/, '')
   const m = /^---\n([\s\S]*?)\n---\n?/.exec(raw)
   const fm: Record<string, string> = {}
