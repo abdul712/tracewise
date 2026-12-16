@@ -2,8 +2,10 @@
 //
 // Contributors sign by commenting SIGN_PHRASE on their pull request. Signatures are stored in
 // signatures/cla.json on the cla-signatures branch, so the bot never pushes to the protected main.
-// The workflow runs on pull_request_target with a write token, so this file must never check out,
-// require or execute anything from the pull request. It only reads metadata through the API.
+// Pull request events reach this script through workflow_run (after the read-only "CLA trigger"
+// workflow), because GitHub blocks pull_request_target on public repositories by default. The run
+// has a write token, so this file must never check out, require or execute anything from the pull
+// request. It only reads metadata through the API.
 
 const SIGN_PHRASE = 'I have read the CLA Document and I hereby sign the CLA'
 const RECHECK = 'recheck'
@@ -74,6 +76,19 @@ async function upsertComment(github, repo, number, body) {
   else await github.rest.issues.createComment({ ...repo, issue_number: number, body })
 }
 
+/**
+ * The pull request behind a "CLA trigger" run. GitHub fills workflow_run.pull_requests only for
+ * branches in this repository; for forks, find the open PR by its head branch and commit.
+ */
+async function pullRequestForRun(github, repo, wr) {
+  if (!wr || wr.event !== 'pull_request') return undefined
+  if (wr.pull_requests?.length) return wr.pull_requests[0].number
+  const owner = wr.head_repository?.owner?.login
+  if (!owner || !wr.head_branch) return undefined
+  const { data } = await github.rest.pulls.list({ ...repo, state: 'open', head: `${owner}:${wr.head_branch}`, per_page: 10 })
+  return (data.find((p) => p.head.sha === wr.head_sha) ?? data[0])?.number
+}
+
 module.exports = async function run({ github, context, core }) {
   const repo = context.repo
   const event = context.eventName
@@ -84,6 +99,9 @@ module.exports = async function run({ github, context, core }) {
     const body = (context.payload.comment?.body || '').trim()
     if (body !== SIGN_PHRASE && body.toLowerCase() !== RECHECK) return
     number = context.payload.issue.number
+  } else if (event === 'workflow_run') {
+    number = await pullRequestForRun(github, repo, context.payload.workflow_run)
+    if (!number) return core.info('CLA: no open pull request for this run')
   } else if (event === 'pull_request_target') {
     if (context.payload.action === 'closed') return
     number = context.payload.pull_request.number

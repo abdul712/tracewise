@@ -4,11 +4,14 @@ name: CLA
 # signatures/cla.json on the cla-signatures branch, so the bot never pushes to the protected main.
 # The logic lives in .github/scripts/cla.js (unit-tested in tests/cla.test.ts).
 #
-# pull_request_target runs with a write token, so this job checks out the base branch only and never
-# checks out, installs or runs code from the pull request.
+# Pull request changes arrive through workflow_run after the read-only "CLA trigger" workflow, because
+# GitHub blocks pull_request_target on public repositories by default. Both events run this file from
+# main with a write token, so the job checks out the default branch only and never checks out,
+# installs or runs code from the pull request.
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened]
+  workflow_run:
+    workflows: [CLA trigger]
+    types: [completed]
   issue_comment:
     types: [created]
 
@@ -19,12 +22,12 @@ permissions:
   statuses: write
 
 concurrency:
-  group: cla-${{ github.event.pull_request.number || github.event.issue.number }}
+  group: cla-${{ github.event.issue.number || github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:
   cla:
-    if: github.event_name == 'pull_request_target' || (github.event.issue.pull_request && (github.event.comment.body == 'recheck' || github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'))
+    if: (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request') || (github.event.issue.pull_request && (github.event.comment.body == 'recheck' || github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
