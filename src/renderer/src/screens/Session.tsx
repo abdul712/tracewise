@@ -21,19 +21,21 @@ import {
   Sparkles,
   Square,
   Trash2,
+  Upload,
   XCircle,
 } from 'lucide-react'
 import type { ScriptResult, SessionBundle } from '@shared/api'
 import { locatorToCode } from '@shared/locators'
 import { reportStats } from '@shared/report'
-import { testCasesToCsv, testCasesToMarkdown } from '@shared/testcases'
-import type { CaptureEvent, Defect, MediaItem, Project, ScriptFramework, Step, TestCase } from '@shared/types'
+import { INTEGRATIONS, TESTMGMT_IDS } from '@shared/integrations'
+import { testCasesToMarkdown } from '@shared/testcases'
+import type { CaptureEvent, Defect, MediaItem, Project, ScriptFramework, Step, TestCase, TestCaseFormat, TestMgmtKind } from '@shared/types'
 import { Annotator } from '@/components/Annotator'
 import { CodeView } from '@/components/CodeView'
 import { DefectComposer } from '@/components/DefectComposer'
 import { PullRequestDialog } from '@/components/session/PullRequestDialog'
 import { ReplayPanel } from '@/components/session/ReplayPanel'
-import { SessionActions } from '@/components/session/SessionActions'
+import { SessionActions, TestMgmtDialog } from '@/components/session/SessionActions'
 import { VideoPanel } from '@/components/session/VideoPanel'
 import { PageHeader } from '@/components/PageHeader'
 import { ACTION_ICON, STATUS_COLOR, Screenshot, StatusIcon } from '@/components/StepVisuals'
@@ -614,10 +616,24 @@ function StepDetails({ step, media, live, onDefect, onChanged }: { step: Step; m
 
 // ---------- Test cases ----------
 
+const CASE_FORMATS: { id: TestCaseFormat; label: string; hint: string }[] = [
+  { id: 'csv', label: 'CSV', hint: 'Import into TestRail, Xray, Zephyr Scale, Testmo or Qase' },
+  { id: 'xlsx', label: 'Excel (.xlsx)', hint: 'Import into qTest, or attach to a ticket' },
+  { id: 'md', label: 'Markdown', hint: 'Jira, Confluence, GitHub, wikis' },
+  { id: 'feature', label: 'Gherkin (.feature)', hint: 'Cucumber, Xray and Zephyr BDD' },
+  { id: 'json', label: 'JSON', hint: 'Scripts and APIs' },
+]
+const menuItem = 'flex cursor-default items-start gap-2 rounded-sm px-2 py-1.5 text-[13px] outline-none data-[highlighted]:bg-hover'
+
 function TestCasesPanel({ sessionId, live }: { sessionId: string; live: boolean }) {
+  const { settings } = useStore()
+  const navigate = useNavigate()
   const [cases, setCases] = useState<TestCase[] | null>(null)
   const [busy, setBusy] = useState(false)
+  const [saving, setSaving] = useState(false)
   const [usedAi, setUsedAi] = useState(false)
+  const [pushOpen, setPushOpen] = useState(false)
+  const tms = (TESTMGMT_IDS as TestMgmtKind[]).filter((k) => settings?.integrations[k as 'jira']?.enabled)
 
   const generate = useCallback(
     async (useAi: boolean) => {
@@ -640,27 +656,68 @@ function TestCasesPanel({ sessionId, live }: { sessionId: string; live: boolean 
     if (!live) void generate(false)
   }, [generate, live])
 
-  if (live) return <EmptyState icon={<FileText />} title="Test cases are built when you stop recording" body="Tracewise groups your steps into reusable manual test cases with expected results." />
+  if (live) return <EmptyState icon={<FileText />} title="Test cases are built when you stop recording" body="Tracewise turns your whole session into an end-to-end manual test case with expected results." />
   if (!cases) return <div className="grid h-40 place-items-center"><Spinner /></div>
+  if (!cases.length) return <EmptyState icon={<FileText />} title="No test case yet" body="This session has no recorded actions to turn into a test case." />
 
-  const copy = (text: string, label: string) => void navigator.clipboard.writeText(text).then(() => toast.success(`${label} copied`))
+  const download = async (format: TestCaseFormat) => {
+    setSaving(true)
+    try {
+      const path = await api.artifacts.exportTestCases(sessionId, cases, format)
+      if (path) toast.success('Test cases saved', { description: path })
+    } catch (err) {
+      toast.error('Could not save the test cases', { description: errorMessage(err) })
+    } finally {
+      setSaving(false)
+    }
+  }
+  const stepCount = cases.reduce((n, c) => n + c.steps.length, 0)
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-6">
-      <div className="mb-5 flex items-center gap-2">
-        <div className="flex-1">
-          <h2 className="text-[15px] font-semibold tracking-tight">{cases.length} test case{cases.length === 1 ? '' : 's'}</h2>
-          <p className="text-[12.5px] text-muted">{usedAi ? 'Written by AI from your recorded steps.' : 'Built from your recorded steps. Rewrite with AI for clearer wording.'}</p>
+      <div className="mb-5 flex flex-wrap items-center gap-2">
+        <div className="mb-1 basis-full">
+          <h2 className="text-[15px] font-semibold tracking-tight">
+            {cases.length === 1 ? 'End-to-end test case' : `${cases.length} test cases`} · {stepCount} steps
+          </h2>
+          <p className="text-[12.5px] text-muted">{usedAi ? 'Written by AI from your recorded steps.' : 'Built from your recorded steps, in the order you performed them. Rewrite with AI for clearer wording.'}</p>
         </div>
         <Button size="sm" onClick={() => void generate(true)} loading={busy}>
           <Sparkles /> {usedAi ? 'Regenerate' : 'Rewrite with AI'}
         </Button>
-        <Button size="sm" onClick={() => copy(testCasesToMarkdown(cases), 'Markdown')}>
-          <Clipboard /> Markdown
+        <Button size="sm" onClick={() => void navigator.clipboard.writeText(testCasesToMarkdown(cases)).then(() => toast.success('Copied as Markdown'))}>
+          <Clipboard /> Copy
         </Button>
-        <Button size="sm" onClick={() => copy(testCasesToCsv(cases), 'CSV')}>
-          <Clipboard /> CSV
-        </Button>
+        <DropdownMenu.Root>
+          <DropdownMenu.Trigger asChild>
+            <Button size="sm" loading={saving}>
+              <Download /> Download <ChevronDown className="-mr-1 opacity-70" />
+            </Button>
+          </DropdownMenu.Trigger>
+          <DropdownMenu.Portal>
+            <DropdownMenu.Content align="end" sideOffset={6} className="z-50 min-w-64 rounded-md border border-line bg-panel p-1 shadow-lg">
+              {CASE_FORMATS.map((f) => (
+                <DropdownMenu.Item key={f.id} className={menuItem} onSelect={() => void download(f.id)}>
+                  <div>
+                    <div>{f.label}</div>
+                    <div className="text-[11.5px] text-subtle">{f.hint}</div>
+                  </div>
+                </DropdownMenu.Item>
+              ))}
+            </DropdownMenu.Content>
+          </DropdownMenu.Portal>
+        </DropdownMenu.Root>
+        {tms.length ? (
+          <Button size="sm" variant="primary" onClick={() => setPushOpen(true)}>
+            <Upload /> Push to {tms.length === 1 ? INTEGRATIONS.find((i) => i.id === tms[0])!.name : 'test management'}
+          </Button>
+        ) : (
+          <Tip content="Connect Xray, Zephyr Scale, TestRail, qTest, Testmo or Qase to upload test cases directly.">
+            <Button size="sm" variant="ghost" onClick={() => navigate('/settings/integrations')}>
+              <Upload /> Connect test management
+            </Button>
+          </Tip>
+        )}
       </div>
       <div className="flex flex-col gap-4">
         {cases.map((c) => (
@@ -693,6 +750,7 @@ function TestCasesPanel({ sessionId, live }: { sessionId: string; live: boolean 
           </Card>
         ))}
       </div>
+      <TestMgmtDialog open={pushOpen} onOpenChange={setPushOpen} sessionId={sessionId} kinds={tms} cases={cases} />
     </div>
   )
 }

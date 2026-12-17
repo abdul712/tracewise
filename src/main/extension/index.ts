@@ -1,4 +1,4 @@
-import type { DocsKind, ID, RepoKind, Role, Suite, TestMgmtKind } from '@shared/types'
+import type { DocsKind, ID, RepoKind, Role, Suite, TestCase, TestMgmtKind } from '@shared/types'
 import * as db from '@main/db'
 import { bus } from '@main/events'
 import type { ExtensionContext, Extension } from '@main/features'
@@ -50,7 +50,8 @@ const extension: Extension = {
     artifacts: {
       email: (sessionId: ID, to?: string) => share.emailReport(sessionId, to),
       publish: (sessionId: ID, kind: DocsKind) => share.publishReport(sessionId, kind),
-      pushTestManagement: (sessionId: ID, kind: TestMgmtKind, projectKey: string, folder?: string, planKey?: string) => share.pushTestManagement(sessionId, kind, projectKey, folder, planKey),
+      pushTestManagement: (sessionId: ID, kind: TestMgmtKind, projectKey: string, folder?: string, planKey?: string, cases?: TestCase[]) =>
+        share.pushTestManagement(sessionId, kind, projectKey, folder, planKey, cases),
       testManagementProjects: (kind: TestMgmtKind) => testManagement(kind).projects(),
       pullRequest: (ids: ID[], kind: RepoKind, repo: string, base?: string, path?: string) => share.pullRequest(ids, kind, repo, base, path),
       repos: (kind: RepoKind) => listRepos(kind),

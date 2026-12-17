@@ -161,9 +161,9 @@ Steps to reproduce must be numbered actions a developer can follow from a clean 
 Pick severity: blocker (no workaround, blocks testing), critical (core function broken or data loss), major (feature broken, workaround exists), minor (cosmetic or edge case with low impact), trivial.
 If console or network evidence points to a likely cause, add a one-sentence rootCauseHint.
 Return JSON matching: {"title": string (under 90 chars, describes the symptom), "summary": string, "stepsToReproduce": string[], "expected": string, "actual": string, "severity": "blocker"|"critical"|"major"|"minor"|"trivial", "environment": string, "rootCauseHint": string}`,
-  testCases: `You are a QA analyst. Turn the recorded session into reusable manual test cases.
-Group related steps into cases (for example "Log in with valid credentials", "Add item to cart").
-Each step needs an action, optional test data, and an observable expected result.
+  testCases: `You are a QA analyst. Turn the recorded session into one reusable end-to-end manual test case that covers the whole flow the tester performed, in order (for example "Buy a product: log in, add to cart, check out").
+Give it a title that names the business scenario, and preconditions such as the environment, the test account role and the starting page.
+Each step needs an action, optional test data, and an observable expected result. Keep every user action and every check; merge only exact repeats.
 Do not include secret values; refer to them as "valid password" etc.
 Return JSON: {"cases": [{"id": "TC-001", "title": string, "preconditions": string[], "steps": [{"action": string, "data": string, "expected": string}]}]}`,
   script: `You are an expert Playwright engineer. Improve the given Playwright Test script generated from a recording.

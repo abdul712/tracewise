@@ -2,7 +2,7 @@
 // local test page, and checks steps, failure detection, defect drafting and codegen.
 // Run: npm run build && node e2e/smoke.mjs
 import { createServer } from 'node:http'
-import { mkdtempSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { _electron as electron, chromium } from 'playwright-core'
@@ -112,6 +112,29 @@ await win.screenshot({ path: join(shots, '06-script.png') })
 await win.getByRole('tab', { name: /Test cases/ }).click()
 await new Promise((r) => setTimeout(r, 600))
 await win.screenshot({ path: join(shots, '07-test-cases.png') })
+
+// One end-to-end test case, downloadable in every format (save dialog stubbed to the shots folder).
+const tc = await win.evaluate((id) => window.tracewise.artifacts.testCases(id, false), sessions[0].id)
+if (tc.cases.length !== 1) throw new Error(`Expected one end-to-end test case, got ${tc.cases.length}`)
+await app.evaluate(({ dialog }, dir) => {
+  dialog.showSaveDialog = async (opts) => ({ canceled: false, filePath: `${dir}/${opts.defaultPath}` })
+}, shots)
+for (const format of ['csv', 'xlsx', 'md', 'feature', 'json']) {
+  const path = await win.evaluate(([id, cases, f]) => window.tracewise.artifacts.exportTestCases(id, cases, f), [sessions[0].id, tc.cases, format])
+  if (!path || !readFileSync(path).length) throw new Error(`Test case ${format} export is empty`)
+  console.log(`test cases ${format}: ${path}`)
+}
+await win.getByRole('button', { name: /Download/ }).click()
+await new Promise((r) => setTimeout(r, 400))
+await win.screenshot({ path: join(shots, '07b-test-cases-download.png') })
+await win.keyboard.press('Escape')
+// With a test management tool connected, the tab offers a direct push (no request is sent here).
+await win.evaluate(() => window.tracewise.integrations.save('testrail', { baseUrl: 'https://example.testrail.io', user: 'qa@example.com' }, true, 'not-a-real-key'))
+await win.getByRole('button', { name: 'Push to TestRail' }).click()
+await win.getByRole('dialog', { name: 'Push to test management' }).waitFor()
+await win.screenshot({ path: join(shots, '07c-test-cases-push.png') })
+await win.keyboard.press('Escape')
+await win.evaluate(() => window.tracewise.integrations.remove('testrail'))
 await win.getByRole('tab', { name: /Steps/ }).click()
 await win.getByRole('button', { name: 'Draft defect' }).first().click()
 await win.waitForSelector('#d-title')
