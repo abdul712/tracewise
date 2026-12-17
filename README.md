@@ -128,6 +128,20 @@ npm run dev          # start the app with hot reload
 | `npm run typecheck` | Type-check main, preload and renderer |
 | `npm run dist` | Build installers for the current OS (NSIS, MSI, portable, DMG, AppImage) |
 
+## Tech stack
+
+| Area | Built with |
+| --- | --- |
+| Desktop app | [Electron](https://www.electronjs.org/), TypeScript, [electron-vite](https://electron-vite.org/) and Vite, packaged with electron-builder and updated through electron-updater |
+| Interface | React, React Router, Tailwind CSS, Radix UI, cmdk, sonner, motion, lucide icons; English and Spanish |
+| Recording and checks | [Playwright](https://playwright.dev/) (playwright-core), axe-core for accessibility, uiohook-napi for screen recording input, tesseract.js for OCR |
+| AI and voice | Anthropic SDK and Bedrock SDK, OpenAI-compatible providers, OpenAI Realtime, Gemini Live and Phonic; Transformers.js runs local Moonshine and Whisper models |
+| Storage | SQLite through sql.js, encrypted, with the data key wrapped by the OS keychain |
+| Exports and integrations | docx and exceljs for Word and Excel files, nodemailer, undici, zod, MCP SDK for the MCP server |
+| Team server | [Hono](https://hono.dev/) on Node.js with node:sqlite, jose for JWT, node-saml for SSO |
+| Testing | Vitest for unit tests, Playwright scripts for end-to-end tests |
+| Crash reports | Sentry (opt-in) |
+
 ## Documentation
 
 - [User guides](docs/guides/) (also in the app: **Help & guides**, or press F1)
