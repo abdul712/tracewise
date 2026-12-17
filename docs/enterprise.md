@@ -24,7 +24,6 @@ IT can lock settings for everyone on a machine with a JSON file:
 {
   "localOnly": true,
   "allowedProviders": ["ollama", "azure"],
-  "analytics": false,
   "crashReports": false,
   "updateServerUrl": "https://updates.acme.com/tracewise",
   "updateChannel": "stable",

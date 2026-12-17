@@ -34,7 +34,6 @@ export function applyPolicy(s: Settings, p: Policy | null = getPolicy()): Settin
   const out: Settings = structuredClone(s)
   if (p.localOnly !== undefined) out.ai.localOnly = p.localOnly
   if (p.allowedProviders) out.ai.providers = out.ai.providers.map((x) => ({ ...x, enabled: x.enabled && p.allowedProviders!.includes(x.kind) }))
-  if (p.analytics !== undefined) out.privacy.analytics = p.analytics
   if (p.crashReports !== undefined) out.privacy.crashReports = p.crashReports
   if (p.updateServerUrl !== undefined) out.enterprise.updateServerUrl = p.updateServerUrl
   if (p.updateChannel) out.updates.channel = p.updateChannel

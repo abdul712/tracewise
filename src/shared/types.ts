@@ -561,7 +561,7 @@ export interface Settings {
     updateServerUrl: string
   }
   updates: { channel: 'stable' | 'beta'; auto: boolean }
-  privacy: { analytics: boolean; crashReports: boolean }
+  privacy: { crashReports: boolean }
   team: { serverUrl: string; workspaceId: string; user: { id: string; name: string; email: string; role: Role } | null }
   plugins: { id: string; enabled: boolean }[]
 }
@@ -588,7 +588,6 @@ export interface Policy {
   source?: string
   localOnly?: boolean
   allowedProviders?: ProviderKind[]
-  analytics?: boolean
   crashReports?: boolean
   updateServerUrl?: string
   updateChannel?: 'stable' | 'beta'

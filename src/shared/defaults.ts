@@ -143,7 +143,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   enterprise: { proxy: '', proxyBypass: 'localhost,127.0.0.1', caCertPaths: [], retentionDays: 0, updateServerUrl: '' },
   updates: { channel: 'stable', auto: true },
-  privacy: { analytics: false, crashReports: false },
+  privacy: { crashReports: false },
   team: { serverUrl: '', workspaceId: '', user: null },
   plugins: [],
 }

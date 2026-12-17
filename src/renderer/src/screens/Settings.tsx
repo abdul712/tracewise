@@ -1039,9 +1039,6 @@ function PrivacySection() {
           <Row label="Crash reports" hint="Opt-in. Stack traces only; no test data, URLs or keys.">
             <Switch checked={settings!.privacy.crashReports} label="Crash reports" onCheckedChange={(crashReports) => void update({ privacy: { crashReports } })} />
           </Row>
-          <Row label="Anonymous usage analytics" hint="Opt-in feature counts only. Never session content, URLs or keys.">
-            <Switch checked={settings!.privacy.analytics} label="Anonymous analytics" onCheckedChange={(analytics) => void update({ privacy: { analytics } })} />
-          </Row>
         </Card>
       </Section>
     </>

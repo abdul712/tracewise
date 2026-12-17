@@ -36,7 +36,7 @@ jobs:
         # treat the project folder as the certificate ("not a file"), so drop empty signing variables
         # and build unsigned until real certificates are added as repository secrets.
         run: |
-          for v in CSC_LINK CSC_KEY_PASSWORD AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID MAIN_VITE_APTABASE_KEY; do
+          for v in CSC_LINK CSC_KEY_PASSWORD AZURE_TENANT_ID AZURE_CLIENT_ID AZURE_CLIENT_SECRET APPLE_ID APPLE_APP_SPECIFIC_PASSWORD APPLE_TEAM_ID; do
             if [ -z "${!v}" ]; then unset "$v"; fi
           done
           if [ -z "${CSC_LINK:-}" ]; then export CSC_IDENTITY_AUTO_DISCOVERY=false; fi
@@ -44,7 +44,6 @@ jobs:
           npx electron-builder --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          MAIN_VITE_APTABASE_KEY: ${{ secrets.APTABASE_KEY }}
           # Windows signing: Azure Trusted Signing (preferred) or a certificate.
           AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}

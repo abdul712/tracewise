@@ -104,7 +104,7 @@ How every item in the [product spec](SPEC.md) maps to the code. **Verified** mea
 | SSO (OIDC, SAML) | Built (redirect allowlist tested) | `server/src/sso.ts` |
 | Audit log; admin policy lock; proxy and custom certificates; retention and secure delete | Built | `audit.ts`, `policy.ts`, `network.ts`, `retention.ts` |
 | Signed builds, auto-update, staged rollout, minimum version, release notes, offline package, update mirror | Built | `updater.ts`, `electron-builder.yml`, server `/updates` |
-| Crash reporting (opt-in), analytics (opt-in), feedback with diagnostics | Built | `crash.ts`, `analytics.ts`, `diagnostics.ts` |
+| Crash reporting (opt-in), feedback with diagnostics | Built | `crash.ts`, `diagnostics.ts` |
 
 ## Open source
 

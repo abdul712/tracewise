@@ -245,7 +245,7 @@ Three phases, each shippable and usable on its own. Design quality is in scope f
 - AI defect draft, annotation editor, Jira filing with attachments
 - Manual test cases, execution report as PDF or HTML, and a basic Playwright script
 - Choose between at least three AI providers (Claude, OpenAI, OpenRouter), with per-task model picks
-- Public launch: GitHub repo under AGPL-3.0, signed installers, auto-updates from GitHub Releases, opt-in analytics
+- Public launch: GitHub repo under AGPL-3.0, signed installers, auto-updates from GitHub Releases
 
 **v2: complete testing workflow**
 

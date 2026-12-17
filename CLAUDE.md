@@ -70,7 +70,7 @@ website/         static site: index, download, license, privacy
 | `TRACEWISE_CDP_PORT` | Expose the recorded browser over CDP (e2e only) |
 | `TRACEWISE_POLICY` | Override the admin policy file path |
 | `MAIN_VITE_UPDATE_URL` | Build time: override the update feed (default GitHub Releases) |
-| `MAIN_VITE_APTABASE_KEY`, `MAIN_VITE_SENTRY_DSN` | Build time: opt-in analytics and crash reports |
+| `MAIN_VITE_SENTRY_DSN` | Build time: opt-in crash reports |
 | `GH_TOKEN`, `AZURE_*` / `CSC_*`, `APPLE_*` | Release publishing and signing |
 | Server: `JWT_SECRET`, `PUBLIC_URL`, `TRUST_PROXY`, `DATABASE_PATH`, `ALLOW_SIGNUP`, `UPDATES_DIR` | See `server/README.md` |
 

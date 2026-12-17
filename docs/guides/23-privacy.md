@@ -3,7 +3,7 @@ title: Privacy and masking
 category: Administration
 order: 23
 summary: Hide sensitive data in screenshots and text, and control what leaves your computer.
-topics: privacy, masking, redaction, passwords, domains, allowlist, encryption, analytics, crash reports
+topics: privacy, masking, redaction, passwords, domains, allowlist, encryption, crash reports
 ---
 
 # Privacy and masking
@@ -36,7 +36,7 @@ You can also click **Pause** in the recorder bar before you enter sensitive data
 
 ## Telemetry
 
-Under **Data**, **Crash reports** and **Anonymous usage analytics** are off until you turn them on.
+Under **Data**, **Crash reports** are off until you turn them on. Tracewise collects no usage analytics.
 
 ## Delete old data
 

@@ -3,9 +3,6 @@ declare module '*?raw' {
   export default content
 }
 
-interface ImportMetaEnv {
-  readonly MAIN_VITE_APTABASE_KEY?: string
-}
 interface ImportMeta {
   readonly env: ImportMetaEnv
 }
