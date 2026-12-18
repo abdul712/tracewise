@@ -7,7 +7,7 @@ import { DEFAULT_PROMPTS, DEFAULT_SETTINGS } from '@shared/defaults'
 import { sessionContext } from '@shared/defect'
 import { parseCommands } from '@shared/voice'
 import { integration } from '@shared/integrations'
-import type { AiTask, Defect, DocsKind, ID, IntegrationId, NoteTag, Project, ProviderConfig, RepoKind, Role, ScriptFramework, Settings, Step, Suite, TestMgmtKind, TrackerKind } from '@shared/types'
+import type { AiTask, Defect, DocsKind, ID, IntegrationId, NoteTag, Project, ProviderConfig, RepoKind, Role, ScriptFramework, Settings, Step, Suite, TestCase, TestCaseFormat, TestMgmtKind, TrackerKind } from '@shared/types'
 import { adapterFor, gateway, listModels, monthCost, monthStart } from './ai'
 import { apiToken, rotateApiToken } from './api-server'
 import * as artifacts from './artifacts'
@@ -297,6 +297,7 @@ export function registerIpc(engine: RecorderEngine, hotkeys: { register(): void;
       deleteDefect: (id: ID) => db.defects.remove(id),
       duplicates: (title: string, kind: TrackerKind, fields: { projectKey?: string; target?: string }) => artifacts.findDuplicates(title, kind, fields),
       testCases: (sessionId: ID, useAi: boolean) => artifacts.testCases(sessionId, useAi),
+      exportTestCases: (sessionId: ID, cases: TestCase[], format: TestCaseFormat) => share.exportTestCases(sessionId, cases, format),
       script: (sessionId: ID, useAi: boolean, fw?: ScriptFramework) => artifacts.script(sessionId, useAi, fw),
       saveScript: (sessionId: ID, code: string) => artifacts.saveScript(sessionId, code),
       exportProject: (sessionId: ID, fw?: ScriptFramework) => artifacts.exportProject(sessionId, fw),

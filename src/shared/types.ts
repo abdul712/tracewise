@@ -253,6 +253,9 @@ export interface MediaItem {
   label?: string
 }
 
+/** File formats for downloading test cases. */
+export type TestCaseFormat = 'csv' | 'xlsx' | 'md' | 'feature' | 'json'
+
 export interface TestCase {
   id: string
   title: string

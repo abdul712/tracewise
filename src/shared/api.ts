@@ -30,6 +30,7 @@ import type {
   StepComment,
   Suite,
   TestCase,
+  TestCaseFormat,
   TestMgmtKind,
   TrackerKind,
   UsageRecord,
@@ -240,6 +241,8 @@ export interface TracewiseApi {
     deleteDefect(id: ID): Promise<void>
     duplicates(title: string, kind: TrackerKind, fields: { projectKey?: string; target?: string }): Promise<DuplicateCandidate[]>
     testCases(sessionId: ID, useAi: boolean): Promise<{ cases: TestCase[]; usedAi: boolean; warning?: string }>
+    /** Save the given cases (as shown, AI-rewritten or not) to a file the user picks. */
+    exportTestCases(sessionId: ID, cases: TestCase[], format: TestCaseFormat): Promise<string | null>
     script(sessionId: ID, useAi: boolean, framework?: ScriptFramework): Promise<ScriptResult & { usedAi: boolean; warning?: string }>
     saveScript(sessionId: ID, code: string): Promise<string | null>
     exportProject(sessionId: ID, framework?: ScriptFramework): Promise<string | null>
@@ -249,7 +252,7 @@ export interface TracewiseApi {
     exportMedia(sessionId: ID, kind: 'har' | 'trace' | 'video'): Promise<string | null>
     email(sessionId: ID, to?: string): Promise<void>
     publish(sessionId: ID, kind: DocsKind): Promise<string>
-    pushTestManagement(sessionId: ID, kind: TestMgmtKind, projectKey: string, folder?: string, planKey?: string): Promise<{ summary: string; url?: string; warnings: string[] }>
+    pushTestManagement(sessionId: ID, kind: TestMgmtKind, projectKey: string, folder?: string, planKey?: string, cases?: TestCase[]): Promise<{ summary: string; url?: string; warnings: string[] }>
     testManagementProjects(kind: TestMgmtKind): Promise<{ key: string; name: string }[]>
     pullRequest(sessionIds: ID[], kind: RepoKind, repo: string, baseBranch?: string, path?: string): Promise<{ url: string; number: string }>
     repos(kind: RepoKind): Promise<{ key: string; name: string }[]>
@@ -357,6 +360,7 @@ export const API_METHODS = {
     'deleteDefect',
     'duplicates',
     'testCases',
+    'exportTestCases',
     'script',
     'saveScript',
     'exportProject',

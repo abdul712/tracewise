@@ -4,7 +4,7 @@ import { DropdownMenu } from 'radix-ui'
 import { BookOpenText, Bug, ChevronDown, Code2, Download, FileDown, FileSpreadsheet, FileText, Globe2, Languages, Link2, Mail, MoreHorizontal, Network, Share2, Sparkles, Trash2, Upload, Wand2 } from 'lucide-react'
 import type { ExportFormat, SessionBundle } from '@shared/api'
 import { INTEGRATIONS, TESTMGMT_IDS } from '@shared/integrations'
-import type { DocsKind, TestMgmtKind } from '@shared/types'
+import type { DocsKind, TestCase, TestMgmtKind } from '@shared/types'
 import { api } from '@/lib/api'
 import { useStore } from '@/lib/store'
 import { cn, errorMessage } from '@/lib/utils'
@@ -235,7 +235,7 @@ function EmailDialog({ open, onOpenChange, sessionId, defaultTo }: { open: boole
   )
 }
 
-function TestMgmtDialog({ open, onOpenChange, sessionId, kinds }: { open: boolean; onOpenChange(v: boolean): void; sessionId: string; kinds: TestMgmtKind[] }) {
+export function TestMgmtDialog({ open, onOpenChange, sessionId, kinds, cases }: { open: boolean; onOpenChange(v: boolean): void; sessionId: string; kinds: TestMgmtKind[]; cases?: TestCase[] }) {
   const [kind, setKind] = useState<TestMgmtKind | ''>('')
   const [projects, setProjects] = useState<{ key: string; name: string }[]>([])
   const [project, setProject] = useState('')
@@ -267,7 +267,7 @@ function TestMgmtDialog({ open, onOpenChange, sessionId, kinds }: { open: boolea
           onClick={async () => {
             setBusy(true)
             try {
-              const r = await api.artifacts.pushTestManagement(sessionId, kind as TestMgmtKind, project, folder, plan || undefined)
+              const r = await api.artifacts.pushTestManagement(sessionId, kind as TestMgmtKind, project, folder, plan || undefined, cases)
               toast.success(r.summary, { action: r.url ? { label: 'Open', onClick: () => void api.app.openExternal(r.url!) } : undefined })
               for (const w of r.warnings) toast.warning(w)
               onOpenChange(false)

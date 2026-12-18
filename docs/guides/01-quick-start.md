@@ -28,7 +28,7 @@ When you stop, Tracewise opens the session. Use the tabs at the top:
 | Tab | What you get |
 | --- | --- |
 | **Steps** | Every step with its screenshot, locators and any errors |
-| **Test cases** | Manual test cases built from your steps |
+| **Test cases** | An end-to-end manual test case built from your steps |
 | **Script** | An automated test (Playwright by default) |
 | **Video** | The session video and instant-replay clips |
 | **Replay** | Re-runs the flow to prove the test passes |

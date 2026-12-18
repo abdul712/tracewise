@@ -48,49 +48,47 @@ function actionText(s: Step): string {
 const ACTIONABLE = new Set(['navigate', 'click', 'dblclick', 'fill', 'select', 'check', 'uncheck', 'press', 'upload'])
 
 /**
- * Deterministic manual test cases: one case per page visited, assertions folded in
- * as expected results. AI can rewrite these, but this works offline with no key.
+ * Deterministic manual test case: the whole session as one end-to-end case, in the
+ * order the tester performed it, with assertions folded in as expected results.
+ * AI can rewrite it, but this works offline with no key.
  */
 export function buildTestCases(session: Pick<Session, 'title' | 'startUrl' | 'environment'>, steps: Step[]): TestCase[] {
-  const groups: { page: string; steps: Step[] }[] = []
-  for (const step of steps) {
-    if (!ACTIONABLE.has(step.action) && step.action !== 'assert') continue
-    const page = pageName(step.url)
-    const last = groups[groups.length - 1]
-    if (!last || (step.action === 'navigate' && last.page !== page) || (last.page !== page && step.action !== 'assert')) {
-      groups.push({ page, steps: [step] })
-    } else {
-      last.steps.push(step)
-    }
-  }
-
-  return groups
-    .filter((g) => g.steps.some((s) => s.action !== 'navigate' || g.steps.length === 1))
-    .map((g, gi) => {
-      const out: TestCase['steps'] = []
-      g.steps.forEach((s, i) => {
-        if (s.action === 'assert') {
-          // Assertions become the expected result of the previous step when possible.
-          if (out.length) return
-          out.push({ action: s.description, expected: 'The check passes' })
-          return
-        }
-        out.push({
-          action: actionText(s),
-          data: s.action === 'fill' || s.action === 'select' ? (s.secret ? 'valid secret value' : s.value) : undefined,
-          expected: expectedFor(s, g.steps[i + 1]),
-        })
-      })
-      return {
-        id: `TC-${String(gi + 1).padStart(3, '0')}`,
-        title: `${session.title || 'Session'}: ${g.page}`,
-        preconditions: [
-          session.environment ? `Environment: ${session.environment}` : `Application is reachable at ${session.startUrl}`,
-        ],
-        steps: out,
-        stepIds: g.steps.map((s) => s.id),
+  const used = steps.filter((s) => ACTIONABLE.has(s.action) || s.action === 'assert')
+  const out: TestCase['steps'] = []
+  // Index of the output step whose expected result is still the default (no assertion yet).
+  let foldInto = -1
+  let folded = false
+  used.forEach((s, i) => {
+    if (s.action === 'assert') {
+      const text = s.description.replace(/^Verify /, '')
+      const expected = text.charAt(0).toUpperCase() + text.slice(1)
+      if (foldInto < 0) {
+        out.push({ action: s.description, expected: 'The check passes' })
+        return
       }
+      // The first assertion after a step replaces its default; later ones are added to it.
+      out[foldInto].expected = folded ? `${out[foldInto].expected}; ${text}` : expected
+      folded = true
+      return
+    }
+    out.push({
+      action: actionText(s),
+      data: s.action === 'fill' || s.action === 'select' ? (s.secret ? 'valid secret value' : s.value) : undefined,
+      expected: expectedFor(s, used.slice(i + 1).find((n) => n.action !== 'assert')),
     })
+    foldInto = out.length - 1
+    folded = false
+  })
+  if (!out.length) return []
+  return [
+    {
+      id: 'TC-001',
+      title: session.title?.trim() || `End-to-end flow on ${pageName(session.startUrl)}`,
+      preconditions: [session.environment ? `Environment: ${session.environment}` : `Application is reachable at ${session.startUrl}`],
+      steps: out,
+      stepIds: used.map((s) => s.id),
+    },
+  ]
 }
 
 export function testCasesToMarkdown(cases: TestCase[]): string {
@@ -104,8 +102,13 @@ export function testCasesToMarkdown(cases: TestCase[]): string {
     .join('\n')
 }
 
+/** Spreadsheet apps run cells that start with these as formulas; recorded text is untrusted. */
+export function safeCell(v: string): string {
+  return /^[=+\-@\t\r]/.test(v) ? `'${v}` : v
+}
+
 export function testCasesToCsv(cases: TestCase[]): string {
-  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`
+  const esc = (v: string) => `"${safeCell(v).replace(/"/g, '""')}"`
   const rows = ['ID,Title,Preconditions,Step,Action,Data,Expected']
   for (const c of cases) {
     c.steps.forEach((s, i) =>
@@ -113,4 +116,38 @@ export function testCasesToCsv(cases: TestCase[]): string {
     )
   }
   return rows.join('\n')
+}
+
+/** Rows for a spreadsheet: one row per step, the case columns filled on its first row only. */
+export function testCaseRows(cases: TestCase[]): string[][] {
+  const rows: string[][] = []
+  for (const c of cases) {
+    c.steps.forEach((s, i) =>
+      rows.push([i ? '' : c.id, i ? '' : c.title, i ? '' : c.preconditions.join('; '), String(i + 1), s.action, s.data ?? '', s.expected].map(safeCell)),
+    )
+  }
+  return rows
+}
+
+const oneLine = (v: string) => v.replace(/\s+/g, ' ').trim()
+const lower = (v: string) => (/^[A-Z][a-z]/.test(v) ? v.charAt(0).toLowerCase() + v.slice(1) : v)
+
+/** Gherkin feature (Xray, Zephyr Scale and other BDD tools import .feature files). */
+export function testCasesToGherkin(cases: TestCase[], feature: string): string {
+  const lines = [`Feature: ${oneLine(feature) || 'Recorded session'}`, '']
+  for (const c of cases) {
+    lines.push(`  Scenario: ${oneLine(c.title)}`)
+    c.preconditions.forEach((p, i) => lines.push(`    ${i ? 'And' : 'Given'} ${lower(oneLine(p))}`))
+    c.steps.forEach((s, i) => {
+      const data = s.data ? ` with "${oneLine(s.data).replace(/"/g, '\\"')}"` : ''
+      lines.push(`    ${i ? 'And' : 'When'} ${lower(oneLine(s.action))}${data}`)
+      lines.push(`    Then ${lower(oneLine(s.expected))}`)
+    })
+    lines.push('')
+  }
+  return lines.join('\n')
+}
+
+export function testCasesToJson(cases: TestCase[]): string {
+  return JSON.stringify({ cases: cases.map(({ stepIds: _ids, ...c }) => c) }, null, 2)
 }

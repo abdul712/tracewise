@@ -2,7 +2,7 @@ import { generateScript, generateSuiteProject, slugify } from '@shared/codegen'
 import { integration } from '@shared/integrations'
 import { redactText } from '@shared/redact'
 import { buildTestCases } from '@shared/testcases'
-import type { DocsKind, ID, RepoKind, TestMgmtKind } from '@shared/types'
+import type { DocsKind, ID, RepoKind, TestCase, TestMgmtKind } from '@shared/types'
 import { load } from '@main/artifacts'
 import { record } from '@main/audit'
 import * as db from '@main/db'
@@ -58,13 +58,29 @@ export async function publishReport(sessionId: ID, kind: DocsKind): Promise<stri
   return url
 }
 
-/** Push this session's test cases and their pass/fail results to a test-management tool. */
-export async function pushTestManagement(sessionId: ID, kind: TestMgmtKind, projectKey: string, folder?: string, planKey?: string) {
+/**
+ * Push this session's test cases and their pass/fail results to a test-management tool.
+ * `cases` are the cases shown in the Test cases tab (possibly AI-rewritten); without them
+ * the built-in end-to-end case is used. A case fails when any of its recorded steps failed.
+ */
+export async function pushTestManagement(sessionId: ID, kind: TestMgmtKind, projectKey: string, folder?: string, planKey?: string, given?: TestCase[]) {
   const { session, steps } = load(sessionId)
   const failed = new Set(steps.filter((s) => s.status === 'failed').map((s) => s.id))
-  const cases = buildTestCases(session, steps).map((c) => ({ ...c, status: (c.stepIds ?? []).some((id) => failed.has(id)) ? ('failed' as const) : ('passed' as const) }))
-  const rules = getSettings().masking
-  const safeCases = cases.map((c) => ({ ...c, title: redactText(c.title, { rules }), steps: c.steps.map((s) => ({ ...s, data: s.data ? redactText(s.data, { rules }) : s.data })) }))
+  const anyFailed = failed.size > 0
+  const source = given?.length ? given : buildTestCases(session, steps)
+  const cases = source.map((c) => ({
+    ...c,
+    status: (c.stepIds ? c.stepIds.some((id) => failed.has(id)) : anyFailed) ? ('failed' as const) : ('passed' as const),
+  }))
+  const opts = { rules: getSettings().masking, secrets: steps.filter((s) => s.secret && s.value).map((s) => s.value!) }
+  const red = (v: string) => redactText(String(v ?? ''), opts)
+  const safeCases = cases.map((c) => ({
+    ...c,
+    id: red(c.id),
+    title: red(c.title),
+    preconditions: (c.preconditions ?? []).map(red),
+    steps: (c.steps ?? []).map((s) => ({ action: red(s.action), data: s.data ? red(s.data) : undefined, expected: red(s.expected) })),
+  }))
   const res = await testManagement(kind).push({ session, cases: safeCases, projectKey, folder, planKey, runName: `${session.title} · ${new Date(session.startedAt).toLocaleString()}` })
   record('testmgmt.push', res.url ?? res.summary, integration(kind).name)
   return res

@@ -1,8 +1,10 @@
 import { writeFileSync } from 'node:fs'
 import { dialog } from 'electron'
 import { slugify } from '@shared/codegen'
+import ExcelJS from 'exceljs'
 import { redactText } from '@shared/redact'
-import type { ID } from '@shared/types'
+import { testCaseRows, testCasesToCsv, testCasesToGherkin, testCasesToJson, testCasesToMarkdown } from '@shared/testcases'
+import type { ID, TestCase, TestCaseFormat } from '@shared/types'
 import { translateTexts } from './artifacts'
 import { record } from './audit'
 import * as db from './db'
@@ -56,6 +58,65 @@ async function translatedExport(sessionId: ID, format: ExportFormat, language: s
   if (format === 'html') return { data: Buffer.from(reportHtml(d, summary)), mime: 'text/html', ext: 'html' }
   if (format === 'pdf') return { data: await htmlToPdf(reportHtml(d, summary)), mime: 'application/pdf', ext: 'pdf' }
   return renderExport(sessionId, format, summary)
+}
+
+const CASE_FORMATS: Record<TestCaseFormat, { ext: string; name: string }> = {
+  csv: { ext: 'csv', name: 'CSV' },
+  xlsx: { ext: 'xlsx', name: 'Excel workbook' },
+  md: { ext: 'md', name: 'Markdown' },
+  feature: { ext: 'feature', name: 'Gherkin feature' },
+  json: { ext: 'json', name: 'JSON' },
+}
+
+/** Turn test cases into file bytes. Exported for tests. */
+export async function renderTestCases(cases: TestCase[], format: TestCaseFormat, title: string): Promise<Buffer> {
+  if (format === 'csv') return Buffer.from(`\uFEFF${testCasesToCsv(cases)}`) // BOM: Excel reads UTF-8
+  if (format === 'md') return Buffer.from(`# ${title}\n\n${testCasesToMarkdown(cases)}`)
+  if (format === 'feature') return Buffer.from(testCasesToGherkin(cases, title))
+  if (format === 'json') return Buffer.from(testCasesToJson(cases))
+  const wb = new ExcelJS.Workbook()
+  wb.creator = 'Tracewise'
+  const ws = wb.addWorksheet('Test cases', { views: [{ state: 'frozen', ySplit: 1 }] })
+  ws.columns = [
+    { header: 'ID', width: 10 },
+    { header: 'Title', width: 32 },
+    { header: 'Preconditions', width: 32 },
+    { header: 'Step', width: 6 },
+    { header: 'Action', width: 48 },
+    { header: 'Data', width: 24 },
+    { header: 'Expected result', width: 48 },
+  ]
+  ws.getRow(1).font = { bold: true }
+  for (const r of testCaseRows(cases)) ws.addRow(r)
+  ws.eachRow((row) => (row.alignment = { vertical: 'top', wrapText: true }))
+  return Buffer.from(await wb.xlsx.writeBuffer())
+}
+
+/** Save test cases (the ones shown in the Test cases tab) to a file, redacted. */
+export async function exportTestCases(sessionId: ID, cases: TestCase[], format: TestCaseFormat): Promise<string | null> {
+  guardExport()
+  const session = db.sessions.get(sessionId)
+  if (!session) throw new Error('Session not found.')
+  const f = CASE_FORMATS[format]
+  if (!f) throw new Error(`Unknown format: ${format}`)
+  const secrets = db.steps.bySession(sessionId).filter((s) => s.secret && s.value).map((s) => s.value!)
+  const red = (v: unknown) => redactText(String(v ?? ''), { rules: getSettings().masking, secrets })
+  const safe: TestCase[] = (cases ?? []).map((c) => ({
+    id: red(c.id),
+    title: red(c.title),
+    preconditions: (c.preconditions ?? []).map(red),
+    steps: (c.steps ?? []).map((s) => ({ action: red(s.action), data: s.data ? red(s.data) : undefined, expected: red(s.expected) })),
+  }))
+  if (!safe.length) throw new Error('There are no test cases to save.')
+  const { filePath, canceled } = await dialog.showSaveDialog({
+    defaultPath: `${slugify(session.title)}-test-cases.${f.ext}`,
+    filters: [{ name: f.name, extensions: [f.ext] }],
+  })
+  if (canceled || !filePath) return null
+  writeFileSync(filePath, await renderTestCases(safe, format, session.title))
+  record('testcases.export', filePath, format)
+  bus.emitEvent('export.created', { sessionId, format: `testcases-${format}`, path: filePath })
+  return filePath
 }
 
 export async function exportMedia(sessionId: ID, kind: 'har' | 'trace' | 'video'): Promise<string | null> {
